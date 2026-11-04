@@ -7,7 +7,7 @@ nextflow.enable.types = true
 include { FASTQC          } from '../../modules/nf-core/fastqc/main'
 include { STAGE_HELP      } from '../../subworkflows/local/utils_stage_help/main'
 include { checkStageInput } from '../../subworkflows/local/utils_stage_help/main'
-include { readGroupMeta            } from '../../subworkflows/local/utils_nfcore_biovat_pipeline'
+include { readGroupMeta   } from '../../subworkflows/local/utils_nfcore_biovat_pipeline'
 include { sampleToRow     } from '../../subworkflows/local/utils_nfcore_biovat_pipeline'
 include { MULTIQC_REPORT  } from '../../subworkflows/local/multiqc_report/main'
 include { paramsSummaryMap       } from 'plugin/nf-schema'
@@ -40,8 +40,8 @@ params {
     multiqc_title              : String?
     multiqc_logo               : Path?
     multiqc_methods_description: Path?
-    help     : Boolean = false
-    help_full: Boolean = false
+    help       : Boolean = false
+    help_full  : Boolean = false
 }
 
 workflow {
