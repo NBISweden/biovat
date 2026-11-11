@@ -64,7 +64,7 @@ workflow {
         reads.map { r -> record(id: r.id, meta: r.meta, reads: r.reads, fastqc_args: '--quiet', output_prefix: r.meta.read_group) }
     )
 
-    multiqc_files = fastqc.flatMap { out -> out.zip.toList() }
+    multiqc_files = fastqc.flatMap { out -> out.zip }
 
     // MultiQC and software versions of this stage
     multiqc  = channel.empty()
