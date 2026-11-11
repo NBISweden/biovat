@@ -83,7 +83,7 @@ workflow {
     }
 
     publish:
-    fastqc        = fastqc                                         // record(meta, html, zip)
+    fastqc        = fastqc                                         // record(id, meta, html, zip)
     multiqc_files = multiqc_files
     multiqc       = multiqc                                        // record(meta, report, data, plots)
     versions      = versions

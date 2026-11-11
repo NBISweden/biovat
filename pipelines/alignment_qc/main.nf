@@ -172,7 +172,7 @@ workflow {
 
     publish:
     flagstat      = flagstat_out
-    riker         = riker_out // record(meta, <riker metric files>)
+    riker         = riker_out // record(id, meta, <riker metric files>)
     qualimap      = qualimap_out
     multiqc_files = multiqc_files
     multiqc       = multiqc
