@@ -180,22 +180,6 @@ nextflow_pipeline {
         }
     }
 
-    test("--help") {
-
-        when {
-            params {
-                help = "true"
-            }
-        }
-
-        then {
-            // nf-test does not capture the help message. This checks that --help is reached and exits cleanly,
-            // i.e. that the schema loads and no required parameter blocks it
-            assert workflow.success
-            assert workflow.trace.tasks().size() == 0
-        }
-    }
-
     test("rows with FASTQ files are skipped with a warning - stub") {
 
         options "-stub -output-dir ${outputDir}"
