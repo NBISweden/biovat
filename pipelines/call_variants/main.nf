@@ -62,14 +62,14 @@ params {
     multiqc_title              : String?
     multiqc_logo               : Path?
     multiqc_methods_description: Path?
-    help                  : Boolean = false
-    help_full             : Boolean = false
+    help                  : String? = null
+    helpFull              : Boolean = false
 }
 
 workflow {
 
     main:
-    STAGE_HELP(params.help, params.help_full, "${moduleDir}/nextflow_schema.json", 'nextflow run pipelines/call_variants --samplesheet alignments.csv --fasta reference.fasta --fai reference.fasta.fai')
+    STAGE_HELP(params.help, params.helpFull, "${moduleDir}/nextflow_schema.json", 'nextflow run pipelines/call_variants --samplesheet alignments.csv --fasta reference.fasta --fai reference.fasta.fai')
     checkStageInput(params.samplesheet, params.alignments, 'alignments')
     if ( !params.fasta || !params.fai ) {
         error "Variant calling requires --fasta and --fai"
@@ -392,7 +392,7 @@ workflow {
             params.multiqc_logo,
             params.multiqc_title,
             params.multiqc_methods_description,
-            paramsSummaryMultiqc(paramsSummaryMap(workflow, parameters_schema: "${moduleDir}/nextflow_schema.json"))
+            paramsSummaryMultiqc(paramsSummaryMap(parameters_schema: "${moduleDir}/nextflow_schema.json"))
         )
         multiqc  = channel.empty().mix(report.multiqc)
         versions = report.versions
