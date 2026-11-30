@@ -41,7 +41,7 @@ workflow {
     }
 
     fastqc = FASTQC(
-        reads.map { r -> record(id: r.id, meta: r.meta, reads: r.reads, fastqc_args: '--quiet', output_prefix: r.meta.read_group) }
+        reads.map { fastq -> record(id: fastq.id, meta: fastq.meta, reads: fastq.reads, fastqc_args: '--quiet', output_prefix: fastq.meta.read_group) }
     )
 
     publish:

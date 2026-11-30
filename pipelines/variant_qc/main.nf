@@ -46,7 +46,7 @@ workflow {
     // Variant calls: from the samplesheet, or given with their meta record
     samplesheet_calls = channel.empty()
     if ( params.samplesheet ) {
-        samplesheet_calls = params.samplesheet.map { s -> record(id: s.id, meta: record(callset: s.id) as Record, vcf: s.vcf, index: s.index) }
+        samplesheet_calls = params.samplesheet.map { row -> record(id: row.id, meta: record(callset: row.id) as Record, vcf: row.vcf, index: row.index) }
     }
     given_calls = channel.empty()
     if ( params.variant_calls ) {

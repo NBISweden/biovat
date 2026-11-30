@@ -112,7 +112,7 @@ params {
 // Entry workflow
 // The outputs of a stage are Channel<Record>. Pick the fields of Alignment, which the next stage takes
 def toAlignments(alignments) {
-    return alignments.map { a -> record(id: a.id, meta: a.meta, alignment: a.alignment, index: a.index, single_end: a.single_end) }
+    return alignments.map { aln -> record(id: aln.id, meta: aln.meta, alignment: aln.alignment, index: aln.index, single_end: aln.single_end) }
 }
 
 workflow {
@@ -277,7 +277,7 @@ workflow {
             )
         )
         trim_reads    = trim.fastp
-        reads         = trim.trimmed_reads.map { r -> record(id: r.id, meta: r.meta, reads: r.reads, single_end: r.single_end) }
+        reads         = trim.trimmed_reads.map { fastq -> record(id: fastq.id, meta: fastq.meta, reads: fastq.reads, single_end: fastq.single_end) }
         multiqc_files = multiqc_files.mix(trim.multiqc_files)
     }
 

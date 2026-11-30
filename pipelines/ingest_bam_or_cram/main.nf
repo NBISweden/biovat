@@ -58,31 +58,31 @@ workflow {
     // The reference is needed for a CRAM and for the tools that use it. A sheet of FASTQ rows has no BAM/CRAM here, so
     // it is checked per input, and a run without inputs needs no reference
     needs_reference = (params.align_qc && params.riker) || params.cram_format
-    bam_cram = bam_cram.map { r ->
-        checkReferenceForInput(r.bam_cram, params.fasta != null, needs_reference)
-        r
+    bam_cram = bam_cram.map { bam_cram_row ->
+        checkReferenceForInput(bam_cram_row.bam_cram, params.fasta != null, needs_reference)
+        bam_cram_row
     }
     reference = REFERENCE_VALUE(params.fasta, params.fai, needs_reference && params.fasta != null)
 
     // Reject a BAM/CRAM with several @RG lines, or one whose @RG tags are missing or disagree with its samplesheet row
     validated = VALIDATE_READGROUP_HEADER(
-        bam_cram.map { r ->
-            record(id: r.id, meta: r.meta, library: "${r.meta.library}", platform: r.meta.pl, platform_unit: r.meta.platform_unit, bam_cram: r.bam_cram)
+        bam_cram.map { bam_cram_row ->
+            record(id: bam_cram_row.id, meta: bam_cram_row.meta, library: "${bam_cram_row.meta.library}", platform: bam_cram_row.meta.pl, platform_unit: bam_cram_row.meta.platform_unit, bam_cram: bam_cram_row.bam_cram)
         }
     )
 
     // A BAM/CRAM with no @RG line gets one built from its samplesheet row
-    missing_rg = validated.filter { v -> v.rg_status == 'missing' }
-    present_rg = validated.filter { v -> v.rg_status != 'missing' }
+    missing_rg = validated.filter { checked -> checked.rg_status == 'missing' }
+    present_rg = validated.filter { checked -> checked.rg_status != 'missing' }
     addreplacerg = SAMTOOLS_ADDREPLACERG(
         missing_rg
             .combine(reference)
-            .map { v, ref ->
-                log.warn "No @RG header line in '${v.bam_cram.name}' (sample '${v.id}', library '${v.meta.library}'): adding one from the samplesheet and tagging the reads"
+            .map { checked, ref ->
+                log.warn "No @RG header line in '${checked.bam_cram.name}' (sample '${checked.id}', library '${checked.meta.library}'): adding one from the samplesheet and tagging the reads"
                 record(
-                    id                        : v.id,
-                    meta                      : v.meta,
-                    input                     : v.bam_cram,
+                    id                        : checked.id,
+                    meta                      : checked.meta,
+                    input                     : checked.bam_cram,
                     index                     : null,
                     read_group                : '',
                     fasta                     : ref.fasta,
@@ -92,35 +92,35 @@ workflow {
                     samtools_addreplacerg_args: [
                         "-m overwrite_all",
                         "--output-fmt bam",
-                        "-r '@RG\\tID:${v.meta.platform_unit}\\tSM:${v.id}\\tLB:${v.meta.library}\\tPU:${v.meta.platform_unit}\\tPL:${v.meta.pl}'"
+                        "-r '@RG\\tID:${checked.meta.platform_unit}\\tSM:${checked.id}\\tLB:${checked.meta.library}\\tPU:${checked.meta.platform_unit}\\tPL:${checked.meta.pl}'"
                     ].join(" "),
-                    output_prefix             : "${v.meta.read_group}_rg"
+                    output_prefix             : "${checked.meta.read_group}_rg"
                 )
             }
     )
 
     // Ensure compatible sort order, index, and convert CRAM to BAM/BAM to CRAM if required
     to_sort = present_rg
-        .map { v -> record(id: v.id, meta: v.meta, alignment: v.bam_cram) }
+        .map { checked -> record(id: checked.id, meta: checked.meta, alignment: checked.bam_cram) }
         .mix(addreplacerg.map { out -> record(id: out.id, meta: out.meta, alignment: out.bam) })
     sorted = SAMTOOLS_SORT(
         to_sort
             .combine(reference)
-            .map { a, ref ->
+            .map { aln, ref ->
                 record(
-                    id                : a.id,
-                    meta              : a.meta,
-                    bam               : [ a.alignment ],
+                    id                : aln.id,
+                    meta              : aln.meta,
+                    bam               : [ aln.alignment ],
                     fasta             : ref.fasta,
                     fai               : ref.fai,
                     index_format      : params.cram_format ? 'crai' : 'csi',
                     samtools_sort_args: params.cram_format ? '--output-fmt cram' : null,
-                    output_prefix     : a.meta.read_group
+                    output_prefix     : aln.meta.read_group
                 )
             }
     )
     alignments = attachSingleEnd(sorted, bam_cram)
-        .map { j -> record(id: j.out.id, meta: j.out.meta, alignment: j.out.bam ?: j.out.cram, index: j.out.index, single_end: j.single_end) }
+        .map { joined -> record(id: joined.out.id, meta: joined.out.meta, alignment: joined.out.bam ?: joined.out.cram, index: joined.out.index, single_end: joined.single_end) }
 
     // INGEST_BAM_OR_CRAM:ALIGNMENT_QC
     qc_flagstat      = channel.empty()

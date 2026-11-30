@@ -146,9 +146,9 @@ def checkMergeLayouts(rows, by_library) {
 //
 def attachSingleEnd(outputs, inputs) {
     return outputs
-        .map { o -> record(key: record(id: o.id, meta: o.meta), out: o) }
-        .join(inputs.map { i -> record(key: record(id: i.id, meta: i.meta), single_end: i.single_end) }, by: 'key')
-        .map { j -> record(out: j.out, single_end: j.single_end) }
+        .map { process_out -> record(key: record(id: process_out.id, meta: process_out.meta), out: process_out) }
+        .join(inputs.map { process_in -> record(key: record(id: process_in.id, meta: process_in.meta), single_end: process_in.single_end) }, by: 'key')
+        .map { joined -> record(out: joined.out, single_end: joined.single_end) }
 }
 
 //
