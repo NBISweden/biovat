@@ -58,12 +58,12 @@ workflow {
     checkQualimapCram(params.cram_format, params.align_qc, params.qualimap)
     alignments = channel.empty()
     if ( params.samplesheet ) {
-        alignments = params.samplesheet.map { s ->
-            checkSampleFields(s.sample, s.library_id, null, s.platform)
-            if ( s.library_id == null ) {
-                stageError "Marking duplicates needs a library_id for every row of the samplesheet (missing for sample '${s.sample}')"
+        alignments = params.samplesheet.map { row ->
+            checkSampleFields(row.sample, row.library_id, null, row.platform)
+            if ( row.library_id == null ) {
+                stageError "Marking duplicates needs a library_id for every row of the samplesheet (missing for sample '${row.sample}')"
             }
-            record(id: s.sample, meta: record(library: s.library_id, pl: s.platform) as Record, alignment: s.alignment, index: s.index, single_end: s.single_end)
+            record(id: row.sample, meta: record(library: row.library_id, pl: row.platform) as Record, alignment: row.alignment, index: row.index, single_end: row.single_end)
         }
     } else {
         alignments = params.alignments
@@ -102,7 +102,7 @@ workflow {
         markdup_alignments = picard
             .map { out -> record(key: record(id: out.id, meta: out.meta), id: out.id, meta: out.meta, alignment: out.bam ?: out.cram) }
             .join(indexed.map { out -> record(key: record(id: out.id, meta: out.meta), index: out.index) }, by: 'key')
-            .map { a -> record(id: a.id, meta: a.meta, alignment: a.alignment, index: a.index) }
+            .map { aln -> record(id: aln.id, meta: aln.meta, alignment: aln.alignment, index: aln.index) }
         markdup_metrics    = picard.map { out -> record(meta: out.meta, metrics: out.metrics) }
     } else if ( params.duplicate_marker == 'samtools' ) {
         sormadup = SAMTOOLS_SORMADUP(
@@ -140,7 +140,7 @@ workflow {
 
     // The marked alignment gets its single_end back from the alignment it came from
     marked_alignments = attachSingleEnd(markdup_alignments, alignments)
-        .map { j -> record(id: j.out.id, meta: j.out.meta, alignment: j.out.alignment, index: j.out.index, single_end: j.single_end) }
+        .map { joined -> record(id: joined.out.id, meta: joined.out.meta, alignment: joined.out.alignment, index: joined.out.index, single_end: joined.single_end) }
 
     // MARK_DUPLICATES:ALIGNMENT_QC
     qc_flagstat      = channel.empty()
@@ -170,7 +170,7 @@ workflow {
         qc_multiqc_files = alignment_qc.multiqc_files
     }
 
-    multiqc_files = qc_multiqc_files.mix(markdup_metrics.map { m -> m.metrics })
+    multiqc_files = qc_multiqc_files.mix(markdup_metrics.map { dup_metrics -> dup_metrics.metrics })
 
     // MultiQC and software versions of this stage
     multiqc  = channel.empty()

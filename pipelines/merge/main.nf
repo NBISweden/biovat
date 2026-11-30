@@ -58,12 +58,12 @@ workflow {
     checkQualimapCram(params.cram_format, params.align_qc, params.qualimap)
     alignments = channel.empty()
     if ( params.samplesheet ) {
-        alignments = params.samplesheet.map { s ->
-            checkSampleFields(s.sample, s.library_id, null, s.platform)
-            if ( params.level == 'library' && s.library_id == null ) {
-                stageError "Merging to library level needs a library_id for every row of the samplesheet (missing for sample '${s.sample}')"
+        alignments = params.samplesheet.map { row ->
+            checkSampleFields(row.sample, row.library_id, null, row.platform)
+            if ( params.level == 'library' && row.library_id == null ) {
+                stageError "Merging to library level needs a library_id for every row of the samplesheet (missing for sample '${row.sample}')"
             }
-            record(id: s.sample, meta: record(library: s.library_id, pl: s.platform) as Record, alignment: s.alignment, index: s.index, single_end: s.single_end)
+            record(id: row.sample, meta: record(library: row.library_id, pl: row.platform) as Record, alignment: row.alignment, index: row.index, single_end: row.single_end)
         }
     } else {
         alignments = params.alignments
@@ -134,7 +134,7 @@ workflow {
     // The merged alignment gets its single_end back from its group, which holds alignments of one layout
     groups = grouped.map { group_key, _alns -> record(id: group_key.id, meta: record(library: group_key.library, pl: group_key.pl), single_end: group_key.single_end) }
     merged_alignments = attachSingleEnd(merged, groups)
-        .map { j -> record(id: j.out.id, meta: j.out.meta, alignment: j.out.cram ?: j.out.bam, index: j.out.index, single_end: j.single_end) }
+        .map { joined -> record(id: joined.out.id, meta: joined.out.meta, alignment: joined.out.cram ?: joined.out.bam, index: joined.out.index, single_end: joined.single_end) }
 
     // MERGE:ALIGNMENT_QC — only for alignments that were actually merged; a skipped singleton is
     // byte-identical to the pre-merge alignment already QC'd upstream
