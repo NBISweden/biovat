@@ -51,18 +51,18 @@ S6,2,AEG588A6,4,ILLUMINA,/data/AEG588A6_S6_L004_R1_001.fastq.gz,/data/AEG588A6_S
 S7,1,AEG588A7,2,ILLUMINA,,,/data/AEG588A7_S7_L002.cram,false
 ```
 
-| Column        | Description                                                                                                                                                                               |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sample`      | Unique sample identifier. This entry will be identical for multiple sequencing libraries or runs from the same sample                                                                     |
-| `library_id`  | Unique sequencing library identifier                                                                                                                                                      |
-| `flowcell_id` | Unique identifier/barcode of the flowcell used for this sample library                                                                                                                    |
-| `lane`        | The flow cell lane number as a positive integer                                                                                                                                           |
-| `platform`    | Sequencing platform, one of the SAM specification `@RG PL` values in uppercase: `ILLUMINA`, `IONTORRENT`, `ONT`, `PACBIO`                                                                 |
-| `fastq_1`     | Full path to FastQ file for Illumina short reads 1. File has to be gzipped and have the extension ".fastq.gz" or ".fq.gz". Mutually exclusive with `alignment`                            |
-| `fastq_2`     | Full path to FastQ file for Illumina short reads 2. File has to be gzipped and have the extension ".fastq.gz" or ".fq.gz". Optional - omit for single-end reads                           |
-| `alignment`   | Full path to a pre-aligned `.bam` or `.cram` file, provided instead of `fastq_1`/`fastq_2`. Requires `single_end` on the same row; CRAM additionally requires `--fasta`                   |
-| `index`       | Optional, with `alignment` only: the `.bai`, `.csi` or `.crai` index. BioVAT sorts and indexes the file again and does not use it; the stage pipelines that start from alignments read it |
-| `single_end`  | Required only when `alignment` is set: `true` for single-end data, `false` for paired-end. Not required for `fastq_1`/`fastq_2` rows - it's inferred from whether `fastq_2` is present    |
+| Column        | Description                                                                                                                                                                            |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sample`      | Unique sample identifier. This entry will be identical for multiple sequencing libraries or runs from the same sample                                                                  |
+| `library_id`  | Unique sequencing library identifier                                                                                                                                                   |
+| `flowcell_id` | Unique identifier/barcode of the flowcell used for this sample library                                                                                                                 |
+| `lane`        | The flow cell lane number as a positive integer                                                                                                                                        |
+| `platform`    | Sequencing platform, one of the SAM specification `@RG PL` values in uppercase: `ILLUMINA`, `IONTORRENT`, `ONT`, `PACBIO`                                                              |
+| `fastq_1`     | Full path to FastQ file for Illumina short reads 1. File has to be gzipped and have the extension ".fastq.gz" or ".fq.gz". Mutually exclusive with `alignment`                         |
+| `fastq_2`     | Full path to FastQ file for Illumina short reads 2. File has to be gzipped and have the extension ".fastq.gz" or ".fq.gz". Optional - omit for single-end reads                        |
+| `alignment`   | Full path to a pre-aligned `.bam` or `.cram` file, provided instead of `fastq_1`/`fastq_2`. Requires `single_end` on the same row; CRAM additionally requires `--fasta`                |
+| `index`       | Optional, with `alignment` only: the `.bai`, `.csi` or `.crai` index. BioVAT does not need it; the stage pipelines that start from alignments read it                                  |
+| `single_end`  | Required only when `alignment` is set: `true` for single-end data, `false` for paired-end. Not required for `fastq_1`/`fastq_2` rows - it's inferred from whether `fastq_2` is present |
 
 An [example samplesheet](../assets/samplesheet.csv) has been provided with the pipeline.
 
@@ -82,7 +82,7 @@ S3,popB
 | `sample`     | Sample identifier, matching the `sample` column of `--input`. Each sample may appear only once |
 | `population` | Population identifier for grouping of samples. Required for every sample when used             |
 
-Providing `--sample_metadata` turns on population grouping in variant calling (`bcftools call --group-samples`, which applies the HWE assumption within but not across populations), and so requires a `population` for every sample in `--input`. It is used only by `--variant_caller bcftools_multisample`, specifically with the `bcftools` multiallelic caller, as population grouping is not supported for the older `bcftools` consensus caller. With any other caller (e.g., `gatk`) it is ignored with a warning, and it is also ignored when `--enable_variant_calling` is off. Samples listed in `--sample_metadata` but not in `--input` are ignored with a warning. An [example sample metadata sheet](../assets/sample_metadata.csv) has been provided with the pipeline.
+Providing `--sample_metadata` groups the samples by population in variant calling, which assumes Hardy-Weinberg equilibrium within but not across populations, and so requires a `population` for every sample in `--input`. It is used only by `--variant_caller bcftools_multisample` with `--enable_multiallelic_caller` (the default); the older consensus caller does not support population grouping. With any other caller (e.g., `gatk`) it is ignored with a warning, and it is also ignored when `--enable_variant_calling` is off. Samples listed in `--sample_metadata` but not in `--input` are ignored with a warning. An [example sample metadata sheet](../assets/sample_metadata.csv) has been provided with the pipeline.
 
 ## Configuring the pipeline
 
@@ -98,7 +98,7 @@ nextflow main.nf --help
 
 ### Variant calling
 
-Variant calling runs when `--enable_variant_calling` is set (default `true`) and needs a `--fasta`. Alignments are first merged to one per sample and platform (see [Samplesheet input](#samplesheet-input)). Variant calling is parallelised across [genome chunks](#genome-chunking), and the per-chunk VCFs are concatenated into one multi-sample VCF per sequencing platform, published as `07_variant_calls/<callset_prefix>.<platform>.<variant_caller>.vcf.gz` (e.g. `all_samples.ILLUMINA.gatk.vcf.gz`). Platforms are never called together: for example, a run with Illumina and IonTorrent data produces two VCFs, and a sample sequenced on both appears in each. The pipeline sets the reference, the genome-chunk regions, output types and file names itself.
+Variant calling runs when `--enable_variant_calling` is set (default `true`) and needs a `--fasta`. Alignments are first merged to one per sample and platform (see [Samplesheet input](#samplesheet-input)). Variant calling is parallelised across [genome chunks](#genome-chunking), and the per-chunk VCFs are concatenated into one multi-sample VCF per sequencing platform, published as `07_variant_calls/<callset_prefix>.<platform>.<variant_caller>.vcf.gz` (e.g. `all_samples.ILLUMINA.gatk.vcf.gz`). Platforms are never called together: for example, a run with Illumina and IonTorrent data produces two VCFs, and a sample sequenced on both appears in each.
 
 - `--variant_caller` selects the caller: `bcftools_multisample` (default; see [BCFtools multi-sample calling](#bcftools-multi-sample-calling)) or `gatk` (see [GATK](#gatk))
 - `--callset_prefix` (default `all_samples`) sets the file name prefix of the joint VCFs and their indexes; the platform and caller name are appended to it
@@ -106,20 +106,20 @@ Variant calling runs when `--enable_variant_calling` is set (default `true`) and
 
 #### Genome chunking
 
-Variant calling is parallelised over genome chunks. The reference `.fai` index is split into chunks by grouping whole chromosomes/scaffolds, in reference order, until a chunk reaches `--chunk_size` bp, and each chunk is called as a separate task. Chromosomes are never split across chunks, so reads spanning a chunk boundary can't affect calls. As a result, chunk sizes vary.
+Variant calling is parallelised over genome chunks. The reference is split into chunks of whole chromosomes/scaffolds, each up to about `--chunk_size` bp. Chromosomes are never split across chunks, so reads spanning a chunk boundary can't affect calls. As a result, chunk sizes vary.
 
 - `--chunk_size` defaults to whichever is largest between 1) the longest chromosome or 2) 1/50 of the bp kept after `--min_length` filtering. For chromosome-level assemblies this is the longest chromosome, which gives the most chunks/parallel tasks possible. For fragmented assemblies, where the longest scaffold is small, it caps the default at around 50 chunks. The parameter can be explicitly set to reduce the number of chunks (e.g. a value at or above the total genome size forces a single chunk). A value below the longest chromosome is reset to that length.
 - `--min_length` (default `1000`) excludes chromosomes/scaffolds shorter than this many bp from variant calling, so they won't appear in the VCF. Set it to `0` to keep everything. Excluded regions are listed in `07_variant_calls/genome_chunk_bed_files/excluded_regions.tsv` (next to the `chunk_*.bed` files listing the regions that were kept) and summarised in the "Genome chunking" table of the MultiQC report. If they make up more than 5% of the reference, the pipeline also prints a warning on the console.
 
 #### BCFtools multi-sample calling
 
-For each genome chunk, `bcftools mpileup` computes genotype likelihoods for every sample and `bcftools call` turns them into genotypes.
+Calls all samples together with `bcftools`, first computing genotype likelihoods from the alignments (`mpileup`), then calling genotypes from them (`call`).
 
 - `--sample_metadata` groups samples into populations during calling; see [Sample metadata](#sample-metadata) and [`bcftools call`](#bcftools-call).
 
 **bcftools mpileup**
 
-Computes per-sample genotype likelihoods from the alignments. It writes the per-sample (`FORMAT`) tags `PL` (genotype likelihoods) and `AD` (allelic depths) by default. The pipeline also adds `DP` (read depth, `--annotate FORMAT/DP`).
+Computes the genotype likelihoods of each sample from the alignments.
 
 - `--enable_baq` (default `false`) computes base alignment quality (BAQ).
 - `--bcftools_mpileup_extra` (no default) allows users to provide custom flags in string format.
@@ -127,21 +127,15 @@ Computes per-sample genotype likelihoods from the alignments. It writes the per-
 
 **bcftools call**
 
-Calls genotypes from the likelihoods, adding the per-sample `GT` (genotype) tag and the per-site `AC`/`AN` (allele count/number) tags. The pipeline applies `--group-samples` when `--sample_metadata` is given.
+Calls genotypes from the likelihoods.
 
-- `--enable_multiallelic_caller` (default `true`) uses the multiallelic caller (`--multiallelic-caller`). Set it to `false` to use the original consensus caller (`--consensus-caller`) instead. The consensus caller cannot be combined with `--sample_metadata`.
-- `--enable_variants_only` (default `true`) writes only variant sites (`--variants-only`). Set it to `false` to write every site (including invariant ones) to the VCF, which makes it far larger.
+- `--enable_multiallelic_caller` (default `true`) uses bcftools' multiallelic caller. Set it to `false` to use the original consensus caller instead. The consensus caller cannot be combined with `--sample_metadata`.
+- `--enable_variants_only` (default `true`) writes only variant sites to the VCF. Set it to `false` to write every site, including invariant ones, which makes the VCF far larger.
 - `--bcftools_call_extra` (no default) allows users to provide custom flags in string format. All sites are called as diploid unless you add `--ploidy` or `--ploidy-file` here.
 
 #### GATK
 
-Follows the joint-calling workflow of the GATK [germline short variant discovery](https://gatk.broadinstitute.org/hc/en-us/articles/360035535932-Germline-short-variant-discovery-SNPs-Indels) Best Practices, run per genome chunk:
-
-1. `HaplotypeCaller` calls each sample separately in GVCF mode (`--emit-ref-confidence GVCF`).
-2. `GenomicsDBImport` combines the GVCFs of all samples into one GenomicsDB workspace, importing samples in batches of 50. All contigs of a chunk are stored together (`--merge-contigs-into-num-partitions 1`), which keeps the import fast when a chunk holds many small scaffolds.
-3. `GenotypeGVCFs` jointly genotypes all samples from the workspace.
-
-The reference sequence dictionary (`.dict`) that GATK needs is created automatically. The per-sample GVCFs are intermediate files and are not published.
+Follows the joint-calling workflow of the GATK [germline short variant discovery](https://gatk.broadinstitute.org/hc/en-us/articles/360035535932-Germline-short-variant-discovery-SNPs-Indels) Best Practices: each sample is called separately, then all samples are genotyped jointly. The reference sequence dictionary (`.dict`) that GATK needs is created automatically.
 
 Compared with the Best Practices, which are designed for human data, no known-variant resources are used: base quality score recalibration (BQSR) is not run and no `--dbsnp` file is given.
 
