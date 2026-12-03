@@ -80,7 +80,7 @@
             "nextflow": "26.10.0"
         }
     },
-    "stage_multiqc false - multiqc_files hold the bcftools and vcftools files - stub": {
+    "enable_stage_multiqc false - multiqc_files hold the bcftools and vcftools files - stub": {
         "content": [
             [
                 "multiqc_files/callset.bcftools_multisample.FILTER.summary",

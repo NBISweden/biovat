@@ -130,9 +130,9 @@ nextflow_pipeline {
 
         when {
             params {
-                alignments = "${launchDir}/alignments.yml"
-                level      = "library"
-                align_qc   = false
+                alignments      = "${launchDir}/alignments.yml"
+                level           = "library"
+                enable_align_qc = false
             }
         }
 
@@ -195,9 +195,9 @@ nextflow_pipeline {
 
         when {
             params {
-                alignments = "${launchDir}/alignments.yml"
-                level      = "library"
-                align_qc   = false
+                alignments      = "${launchDir}/alignments.yml"
+                level           = "library"
+                enable_align_qc = false
             }
         }
 

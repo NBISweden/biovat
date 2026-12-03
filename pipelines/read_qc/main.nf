@@ -23,7 +23,7 @@ record Reads {
 params {
     samplesheet: Channel<Sample>? // BioVAT samplesheet (CSV). Rows with an alignment instead of fastq files are skipped
     reads      : Channel<Reads>?  // alternative to the samplesheet: reads with their meta record, from a YAML or JSON file or a calling pipeline
-    stage_multiqc              : Boolean = true // run MultiQC on the files of this stage. A calling pipeline that runs MultiQC on the files of all its stages sets it to false. multiqc_files is emitted either way
+    enable_stage_multiqc       : Boolean = true // run MultiQC on the files of this stage. A calling pipeline that runs MultiQC on the files of all its stages sets it to false. multiqc_files is emitted either way
     multiqc_config             : Path?
     multiqc_title              : String?
     multiqc_logo               : Path?
@@ -57,7 +57,7 @@ workflow {
     // MultiQC and software versions of this stage
     multiqc  = channel.empty()
     versions = channel.empty()
-    if ( params.stage_multiqc ) {
+    if ( params.enable_stage_multiqc ) {
         report   = MULTIQC_REPORT(
             multiqc_files,
             params.multiqc_config,
@@ -82,7 +82,7 @@ output {
     fastqc       : Channel<Record> { path 'fastqc' }
     multiqc_files: Channel<Path> {
         path 'multiqc_files'
-        enabled !params.stage_multiqc // published only when the stage report is off, for a MultiQC run of your own
+        enabled !params.enable_stage_multiqc // published only when the stage report is off, for a MultiQC run of your own
     }
     multiqc      : Channel<Record> { path 'multiqc' }
     versions     : Channel<Path> { path 'pipeline_info' }
