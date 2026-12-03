@@ -236,6 +236,7 @@ nextflow_pipeline {
             params {
                 samplesheet = "${launchDir}/alignments.csv"
                 level       = "library"
+                align_qc    = false
             }
         }
 

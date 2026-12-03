@@ -304,6 +304,7 @@ nextflow_pipeline {
             params {
                 samplesheet = "${launchDir}/alignments.csv"
                 duplicate_marker = "samtools"
+                align_qc         = false
             }
         }
 
