@@ -12,19 +12,7 @@ include { sampleToRow     } from '../../subworkflows/local/utils_nfcore_biovat_p
 include { MULTIQC_REPORT  } from '../../subworkflows/local/multiqc_report/main'
 include { paramsSummaryMap       } from 'plugin/nf-schema'
 include { paramsSummaryMultiqc   } from '../../subworkflows/nf-core/utils_nfcore_pipeline'
-
-// A row of the BioVAT samplesheet
-record Sample {
-    sample     : String
-    library_id : String
-    flowcell_id: String
-    lane       : Integer
-    platform   : String
-    fastq_1    : Path?
-    fastq_2    : Path?
-    bam        : Path?
-    single_end : Boolean?
-}
+include { Sample           } from '../../types/samplesheet'
 
 record Reads {
     id   : String     // sample name
@@ -54,8 +42,8 @@ workflow {
         reads = params.samplesheet
             // Every row is checked, including the ones this stage skips
             .map { sample -> sampleToRow(sample) }
-            .filter { row -> row[0].input_type == 'fastq' }
-            .map { row -> record(id: row[0].id, meta: readGroupMeta(row[0]), reads: row[1]) }
+            .filter { row -> row.meta.input_type == 'fastq' }
+            .map { row -> record(id: row.meta.id, meta: readGroupMeta(row.meta), reads: row.files) }
     } else {
         reads = params.reads
     }
@@ -83,7 +71,7 @@ workflow {
     }
 
     publish:
-    fastqc        = fastqc                                         // record(meta, html, zip)
+    fastqc        = fastqc                                         // record(id, meta, html, zip)
     multiqc_files = multiqc_files
     multiqc       = multiqc                                        // record(meta, report, data, plots)
     versions      = versions
