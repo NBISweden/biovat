@@ -18,6 +18,7 @@ include { checkGatkReferenceNames      } from '../../subworkflows/local/utils_re
 include { STAGE_HELP                   } from '../../subworkflows/local/utils_stage_help/main'
 include { checkStageInput              } from '../../subworkflows/local/utils_stage_help/main'
 include { checkSampleFields            } from '../../subworkflows/local/utils_stage_help/main'
+include { alignmentRows                } from '../../subworkflows/local/utils_stage_help/main'
 include { checkNoRepeats               } from '../../subworkflows/local/utils_stage_help/main'
 include { stageError                   } from '../../subworkflows/local/utils_stage_help/main'
 include { MULTIQC_REPORT        } from '../../subworkflows/local/multiqc_report/main'
@@ -104,7 +105,7 @@ workflow {
     // Alignments: from the samplesheet, or given with their meta record
     samplesheet_alignments = channel.empty()
     if ( params.samplesheet ) {
-        samplesheet_alignments = params.samplesheet.map { s ->
+        samplesheet_alignments = params.samplesheet.toList().flatMap { rows -> alignmentRows(rows, false) }.map { s ->
             checkSampleFields(s.sample, s.library_id, null, s.platform)
             record(
                 id       : s.sample,
