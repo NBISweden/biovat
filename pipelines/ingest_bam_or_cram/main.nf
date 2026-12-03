@@ -1,0 +1,167 @@
+nextflow.enable.types = true
+
+//
+// BAM/CRAM ingestion pipeline
+//
+
+include { VALIDATE_READGROUP_HEADER } from '../../modules/local/validate_readgroup_header/main'
+include { SAMTOOLS_ADDREPLACERG     } from '../../modules/nf-core/samtools/addreplacerg/main'
+include { SAMTOOLS_SORT             } from '../../modules/nf-core/samtools/sort/main'
+include { workflow as ALIGNMENT_QC  } from '../alignment_qc'
+include { REFERENCE_VALUE           } from '../../subworkflows/local/utils_reference/main'
+include { STAGE_HELP                } from '../../subworkflows/local/utils_stage_help/main'
+include { checkStageInput           } from '../../subworkflows/local/utils_stage_help/main'
+include { checkReferenceForInput    } from '../../subworkflows/local/utils_stage_help/main'
+include { checkQualimapCram         } from '../../subworkflows/local/utils_stage_help/main'
+include { readGroupMeta             } from '../../subworkflows/local/utils_nfcore_biovat_pipeline'
+include { attachSingleEnd           } from '../../subworkflows/local/utils_stage_help/main'
+include { sampleToRow               } from '../../subworkflows/local/utils_nfcore_biovat_pipeline'
+include { Sample                     } from '../../types/samplesheet'
+
+record BamCram {
+    id        : String  // sample name
+    meta      : Record  // read group information, requires library, pl, platform_unit and read_group
+    bam_cram  : Path    // aligned BAM or CRAM file
+    single_end: Boolean // whether the reads are single-end
+}
+
+params {
+    samplesheet       : Channel<Sample>?  // BioVAT samplesheet (CSV). Rows with fastq files instead of an alignment are skipped
+    bam_cram          : Channel<BamCram>? // alternative to the samplesheet: BAM/CRAM files with their meta record, from a YAML or JSON file or a calling pipeline
+    fasta             : Value<Path>?      // reference fasta, needed to decode CRAM
+    fai               : Value<Path>?      // fai index of the reference fasta, needed by Riker
+    enable_cram_format: Boolean = false   // write CRAM instead of BAM
+    enable_align_qc   : Boolean = true    // run quality checks on the alignments
+    enable_riker      : Boolean = true    // run Riker during alignment QC
+    enable_qualimap   : Boolean = false   // run Qualimap during alignment QC
+    help              : String? = null
+    help_full         : Boolean = false
+}
+
+workflow {
+
+    main:
+    STAGE_HELP(params.help, params.help_full, "${moduleDir}/nextflow_schema.json", 'nextflow run pipelines/ingest_bam_or_cram --samplesheet samplesheet.csv --fasta genome.fa')
+    checkStageInput(params.samplesheet, params.bam_cram, 'bam_cram')
+    checkQualimapCram(params.enable_cram_format, params.enable_align_qc, params.enable_qualimap)
+    bam_cram = channel.empty()
+    if ( params.samplesheet ) {
+        bam_cram = params.samplesheet
+            // Every row is checked, including the ones this stage skips
+            .map { sample -> sampleToRow(sample) }
+            .filter { row -> row.meta.input_type == 'bam_cram' }
+            .map { row -> record(id: row.meta.sample, meta: readGroupMeta(row.meta), bam_cram: row.files[0], single_end: row.meta.single_end) }
+    } else {
+        bam_cram = params.bam_cram
+    }
+
+    // The reference is needed for a CRAM and for the tools that use it. A sheet of FASTQ rows has no BAM/CRAM here, so
+    // it is checked per input, and a run without inputs needs no reference
+    needs_reference = (params.enable_align_qc && params.enable_riker) || params.enable_cram_format
+    bam_cram = bam_cram.map { bam_cram_row ->
+        checkReferenceForInput(bam_cram_row.bam_cram, params.fasta != null, needs_reference)
+        bam_cram_row
+    }
+    reference = REFERENCE_VALUE(params.fasta, params.fai, needs_reference && params.fasta != null)
+
+    // Reject a BAM/CRAM with several @RG lines, or one whose @RG tags are missing or disagree with its samplesheet row
+    validated = VALIDATE_READGROUP_HEADER(
+        bam_cram.map { bam_cram_row ->
+            record(id: bam_cram_row.id, meta: bam_cram_row.meta, library: "${bam_cram_row.meta.library}", platform: bam_cram_row.meta.pl, platform_unit: bam_cram_row.meta.platform_unit, bam_cram: bam_cram_row.bam_cram)
+        }
+    )
+
+    // A BAM/CRAM with no @RG line gets one built from its samplesheet row
+    missing_rg = validated.filter { checked -> checked.rg_status == 'missing' }
+    present_rg = validated.filter { checked -> checked.rg_status != 'missing' }
+    addreplacerg = SAMTOOLS_ADDREPLACERG(
+        missing_rg
+            .combine(reference)
+            .map { checked, ref ->
+                log.warn "No @RG header line in '${checked.bam_cram.name}' (sample '${checked.id}', library '${checked.meta.library}'): adding one from the samplesheet and tagging the reads"
+                record(
+                    id                        : checked.id,
+                    meta                      : checked.meta,
+                    input                     : checked.bam_cram,
+                    index                     : null,
+                    read_group                : '',
+                    fasta                     : ref.fasta,
+                    fai                       : ref.fai,
+                    gzi                       : null,
+                    // only reached by inputs with no @RG line. BAM out, as SAMTOOLS_SORT sets the final format
+                    samtools_addreplacerg_args: [
+                        "-m overwrite_all",
+                        "--output-fmt bam",
+                        "-r '@RG\\tID:${checked.meta.platform_unit}\\tSM:${checked.id}\\tLB:${checked.meta.library}\\tPU:${checked.meta.platform_unit}\\tPL:${checked.meta.pl}'"
+                    ].join(" "),
+                    output_prefix             : "${checked.meta.read_group}_rg"
+                )
+            }
+    )
+
+    // Ensure compatible sort order, index, and convert CRAM to BAM/BAM to CRAM if required
+    to_sort = present_rg
+        .map { checked -> record(id: checked.id, meta: checked.meta, alignment: checked.bam_cram) }
+        .mix(addreplacerg.map { out -> record(id: out.id, meta: out.meta, alignment: out.bam) })
+    sorted = SAMTOOLS_SORT(
+        to_sort
+            .combine(reference)
+            .map { aln, ref ->
+                record(
+                    id                : aln.id,
+                    meta              : aln.meta,
+                    bam               : [ aln.alignment ],
+                    fasta             : ref.fasta,
+                    fai               : ref.fai,
+                    index_format      : params.enable_cram_format ? 'crai' : 'csi',
+                    samtools_sort_args: params.enable_cram_format ? '--output-fmt cram' : null,
+                    output_prefix     : aln.meta.read_group
+                )
+            }
+    )
+    alignments = attachSingleEnd(sorted, bam_cram)
+        .map { joined -> record(id: joined.out.id, meta: joined.out.meta, alignment: joined.out.bam ?: joined.out.cram, index: joined.out.index, single_end: joined.single_end) }
+
+    // INGEST_BAM_OR_CRAM:ALIGNMENT_QC
+    qc_flagstat      = channel.empty()
+    qc_riker         = channel.empty()
+    qc_qualimap      = channel.empty()
+    qc_multiqc_files = channel.empty()
+    if ( params.enable_align_qc ) {
+        // The reference has its fai index when this stage needed it. Pass it on, so that it is not created twice
+        qc_fai = params.fai
+        if ( params.enable_riker || params.enable_cram_format ) {
+            qc_fai = reference.map { ref -> ref.fai }
+        }
+        alignment_qc = ALIGNMENT_QC(
+            record(
+                alignments     : alignments,
+                level          : 'input',
+                fasta          : params.fasta,
+                fai            : qc_fai,
+                enable_riker   : params.enable_riker,
+                enable_qualimap: params.enable_qualimap
+            )
+        )
+        qc_flagstat      = alignment_qc.flagstat
+        qc_riker         = alignment_qc.riker
+        qc_qualimap      = alignment_qc.qualimap
+        qc_multiqc_files = alignment_qc.multiqc_files
+    }
+
+    publish:
+    alignments    = alignments // record(id, meta, alignment, index, single_end)
+    flagstat      = qc_flagstat
+    riker         = qc_riker
+    qualimap      = qc_qualimap
+    multiqc_files = qc_multiqc_files
+
+}
+
+output {
+    alignments   : Channel<Record> { path 'alignments' }
+    flagstat     : Channel<Record> { path 'flagstat' }
+    riker        : Channel<Record> { path 'riker' }
+    qualimap     : Channel<Record> { path 'qualimap' }
+    multiqc_files: Channel<Path> { path 'multiqc_files' }
+}
