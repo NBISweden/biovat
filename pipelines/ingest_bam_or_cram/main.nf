@@ -43,13 +43,13 @@ params {
     multiqc_logo               : Path?
     multiqc_methods_description: Path?
     help              : String? = null
-    helpFull          : Boolean = false
+    help_full         : Boolean = false
 }
 
 workflow {
 
     main:
-    STAGE_HELP(params.help, params.helpFull, "${moduleDir}/nextflow_schema.json", 'nextflow run pipelines/ingest_bam_or_cram --samplesheet samplesheet.csv --fasta genome.fa')
+    STAGE_HELP(params.help, params.help_full, "${moduleDir}/nextflow_schema.json", 'nextflow run pipelines/ingest_bam_or_cram --samplesheet samplesheet.csv --fasta genome.fa')
     checkStageInput(params.samplesheet, params.bam_cram, 'bam_cram')
     checkQualimapCram(params.enable_cram_format, params.enable_align_qc, params.enable_qualimap)
     bam_cram = channel.empty()

@@ -63,13 +63,13 @@ params {
     multiqc_logo               : Path?
     multiqc_methods_description: Path?
     help                      : String? = null
-    helpFull                  : Boolean = false
+    help_full                 : Boolean = false
 }
 
 workflow {
 
     main:
-    STAGE_HELP(params.help, params.helpFull, "${moduleDir}/nextflow_schema.json", 'nextflow run pipelines/call_variants --samplesheet alignments.csv --fasta reference.fasta --fai reference.fasta.fai')
+    STAGE_HELP(params.help, params.help_full, "${moduleDir}/nextflow_schema.json", 'nextflow run pipelines/call_variants --samplesheet alignments.csv --fasta reference.fasta --fai reference.fasta.fai')
     checkStageInput(params.samplesheet, params.alignments, 'alignments')
     if ( !params.fasta || !params.fai ) {
         error "Variant calling requires --fasta and --fai"

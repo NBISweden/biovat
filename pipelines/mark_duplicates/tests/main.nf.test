@@ -152,7 +152,7 @@ nextflow_pipeline {
         }
     }
 
-    test("--cram_format with --qualimap fails") {
+    test("--enable_cram_format with --enable_qualimap fails") {
 
         options "-stub -output-dir ${outputDir}"
 
