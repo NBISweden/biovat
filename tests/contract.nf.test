@@ -77,7 +77,7 @@ nextflow_function {
                 """
                 input[0] = "${projectDir}/nextflow_schema.json"
                 input[1] = "${projectDir}/pipelines/call_variants/nextflow_schema.json"
-                input[2] = [ 'alignments', 'fai', 'dict', 'group_samples' ]
+                input[2] = [ 'alignments', 'fai', 'dict', 'enable_group_samples' ]
                 """
             }
         }

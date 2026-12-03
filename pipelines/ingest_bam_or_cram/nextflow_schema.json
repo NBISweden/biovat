@@ -44,28 +44,28 @@
             "fa_icon": "fas fa-cogs",
             "description": "Options of the stage.",
             "properties": {
-                "cram_format": {
+                "enable_cram_format": {
                     "type": "boolean",
                     "default": false,
                     "description": "Write CRAM instead of BAM.",
                     "fa_icon": "fas fa-file-archive"
                 },
-                "align_qc": {
+                "enable_align_qc": {
                     "type": "boolean",
                     "default": true,
                     "description": "Run quality checks on the alignments (BAM/CRAM).",
                     "fa_icon": "fas fa-check"
                 },
-                "riker": {
+                "enable_riker": {
                     "type": "boolean",
                     "default": true,
                     "description": "Run Riker during the alignment QC. Needs --fasta, and its fai index, which is created when not given.",
                     "fa_icon": "fas fa-tools"
                 },
-                "qualimap": {
+                "enable_qualimap": {
                     "type": "boolean",
                     "default": false,
-                    "description": "Run Qualimap during the alignment QC. Not compatible with cram_format.",
+                    "description": "Run Qualimap during the alignment QC. Not compatible with --enable_cram_format.",
                     "fa_icon": "fas fa-tools"
                 }
             }

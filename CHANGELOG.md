@@ -46,14 +46,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Tests that run the tools and read their command: the optical distance (samtools and picard) and the CRAM switch reach the tools. A stub run does not run the command
 - `examples/chaining` sets `process.shell` (with `pipefail`) and the container environment variables, as the config of BioVAT does
 - `-profile gpu` is known to the stage pipelines and to `examples/chaining`. The container engine options of the profile stay with the institutional profile
-- `call_variants` rejects an empty `--sample_metadata` with `--group_samples`. bcftools was given `--group-samples null`
-- `call_variants` rejects `--group_samples` with `--variant_caller gatk`, which would ignore it
+- `call_variants` rejects an empty `--sample_metadata` with `--enable_group_samples`. bcftools was given `--group-samples null`
+- `call_variants` rejects `--enable_group_samples` with `--variant_caller gatk`, which would ignore it
 - The standalone `call_variants` checks the GATK contig lengths of `--fai`, as `main.nf` does. GATK crashes on a contig past 2^29 bp
 - `call_variants` rejects repeated rows of a sample and platform. GATK fails on a duplicate sample, and bcftools read one file twice and the other never
 - `call_variants` with `--variant_caller gatk` checks that `--fai` and `--dict` are named after `--fasta`. GATK finds them by name next to the fasta and otherwise fails in every HaplotypeCaller task
 - `ingest_bam_or_cram`, `merge` and `alignment_qc` stop with a message when a CRAM is given without `--fasta`. `ingest_bam_or_cram` and `alignment_qc` need no reference for a run with no BAM/CRAM input, such as a sheet of FASTQ rows
 - `mark_duplicates` rejects repeated rows of a library. A library is one alignment and the samplesheet has no read group columns, so a repeat overwrote the output of the other row, and picard paired a BAM with the index of another
-- The stages that write CRAM (`align_reads`, `ingest_bam_or_cram`, `merge` and `mark_duplicates`) reject `--qualimap` with `--cram_format`, as `main.nf` does. Qualimap cannot read a CRAM
+- The stages that write CRAM (`align_reads`, `ingest_bam_or_cram`, `merge` and `mark_duplicates`) reject `--enable_qualimap` with `--enable_cram_format`, as `main.nf` does. Qualimap cannot read a CRAM
 - Genome chunk concatenation is shared by all variant callers, and the joint VCF and its variant QC outputs are named after the platform and the caller (see the next entry)
 - Long-read samplesheet rows (`ONT`, `PACBIO`) are branched off at the start of the workflow, ahead of any preprocessing, and excluded with a warning until a long-read path exists. Certain short-read platforms continue through preprocessing and variant calling (previously only `ILLUMINA` alignments were variant called), each platform is variant called as its own callset, so the joint VCF is now named `<callset_prefix>.<platform>.<variant_caller>.vcf.gz` and a sample sequenced on several platforms appears in each platform's VCF
 - Bcftools mpileup output: change from the pattern used by nf-core. Instead of bgzipping compressed output, output uncompressed, then recompress with bcftools. This leads to equivalent compression on the test files, plus it's directly readable by bcftools (previously it had to be unzipped and piped into bcftools)
@@ -62,6 +62,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Updated Nextflow to 26.10.6, nf-core tools to 4.2.2, nf-test to 0.9.5, nft-utils to 1.3.0 and nf-schema to 3.1.0. `--help <parameter>` describes one parameter
 - **Breaking:** the reference parameter of BioVAT is `--fasta`, as in the stage pipelines (it was `--reference`)
+- **Breaking:** the stage pipelines switch a tool on with the `enable_` prefix of BioVAT: `--enable_cram_format`, `--enable_align_qc`, `--enable_riker`, `--enable_qualimap`, `--enable_remove_duplicates`, `--enable_group_samples`, `--enable_save_mpileup`, `--enable_baq`, `--enable_multiallelic_caller`, `--enable_variants_only`, `--enable_variant_qc`, `--enable_save_trimmed_fail` and `--enable_save_merged` (they were the bare names, for example `--riker`)
 - **Breaking:** the BAM/CRAM column of the samplesheet is `alignment`, as in the stage pipelines (it was `bam`). An optional `index` column is accepted and not used by BioVAT, so that a samplesheet with only alignment rows is valid for BioVAT and for the stages that start from alignments
 - `meta.id` and `meta.single_end` are `null` in every process. A user config that reads them does not fail: `ext.prefix = { "${meta.id}" }` gives `null.*` files and `process.when = { meta.id != 'X' }` matches nothing. Read `id` and `single_end` from the process input record instead. Nothing in `conf/` uses them
 - `BWAMEM3_INDEX` requests 4 CPUs, the `-t` of `bwa-mem3 index`, set next to its size-based memory in the module (a `label` would replace that memory). On a 122 Mb genome 4 threads take 10 s against 19 s with one

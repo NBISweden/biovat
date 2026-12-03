@@ -26,15 +26,15 @@ record Alignment {
 }
 
 params {
-    samplesheet: Channel<AlignmentSample>? // alignments samplesheet (CSV with the columns sample, library_id, platform, single_end, alignment, index)
-    alignments : Channel<Alignment>?       // alternative to the samplesheet: alignments with their meta record, from a YAML or JSON file or a calling pipeline
-    level      : String?                   // level at which the alignments were produced: 'input', 'readgroup', 'library', 'markdup' or 'sample'
-    fasta      : Value<Path>?              // reference fasta, needed by Riker and to decode CRAM
-    fai        : Value<Path>?              // fai index of the reference fasta, needed by Riker and to decode CRAM
-    riker      : Boolean = true            // run Riker
-    qualimap   : Boolean = false           // run Qualimap
-    help       : String? = null
-    helpFull   : Boolean = false
+    samplesheet    : Channel<AlignmentSample>? // alignments samplesheet (CSV with the columns sample, library_id, platform, single_end, alignment, index)
+    alignments     : Channel<Alignment>?       // alternative to the samplesheet: alignments with their meta record, from a YAML or JSON file or a calling pipeline
+    level          : String?                   // level at which the alignments were produced: 'input', 'readgroup', 'library', 'markdup' or 'sample'
+    fasta          : Value<Path>?              // reference fasta, needed by Riker and to decode CRAM
+    fai            : Value<Path>?              // fai index of the reference fasta, needed by Riker and to decode CRAM
+    enable_riker   : Boolean = true            // run Riker
+    enable_qualimap: Boolean = false           // run Qualimap
+    help           : String? = null
+    helpFull       : Boolean = false
 }
 
 workflow {
@@ -61,10 +61,10 @@ workflow {
     // Riker and CRAM input need the reference. It is checked for each alignment, so a stage that gets none
     // (for example ingest_bam_or_cram with a sheet of FASTQ rows) needs no reference
     alignments = alignments.map { aln ->
-        checkReferenceForInput(aln.alignment, params.fasta != null, params.riker)
+        checkReferenceForInput(aln.alignment, params.fasta != null, params.enable_riker)
         aln
     }
-    reference = REFERENCE_VALUE(params.fasta, params.fai, params.riker && params.fasta != null)
+    reference = REFERENCE_VALUE(params.fasta, params.fai, params.enable_riker && params.fasta != null)
 
     // Tag each alignment with a level-scoped prefix so each output file is named by its level and read group/library/sample
     qc_input = alignments
@@ -86,7 +86,7 @@ workflow {
 
     // RIKER
     riker_out = channel.empty()
-    if ( params.riker ) {
+    if ( params.enable_riker ) {
         riker_out = RIKER_MULTI(
             qc_input
                 .combine(reference)
@@ -116,7 +116,7 @@ workflow {
 
     // QUALIMAP
     qualimap_out = channel.empty()
-    if ( params.qualimap ) {
+    if ( params.enable_qualimap ) {
         qualimap_out = QUALIMAP_BAMQC(
             qc_input.map { qc ->
                 record(

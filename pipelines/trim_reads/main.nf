@@ -20,13 +20,13 @@ record Reads {
 }
 
 params {
-    samplesheet      : Channel<Sample>? // BioVAT samplesheet (CSV). Rows with an alignment instead of fastq files are skipped
-    reads            : Channel<Reads>?  // alternative to the samplesheet: reads with their meta record, from a YAML or JSON file or a calling pipeline
-    adapter_fasta    : Path?           // adapter fasta file, if provided
-    save_trimmed_fail: Boolean = false // save files that failed to pass trimming thresholds
-    save_merged      : Boolean = false // save all merged reads
-    help             : String? = null
-    helpFull         : Boolean = false
+    samplesheet             : Channel<Sample>? // BioVAT samplesheet (CSV). Rows with an alignment instead of fastq files are skipped
+    reads                   : Channel<Reads>?  // alternative to the samplesheet: reads with their meta record, from a YAML or JSON file or a calling pipeline
+    adapter_fasta           : Path?           // adapter fasta file, if provided
+    enable_save_trimmed_fail: Boolean = false // save files that failed to pass trimming thresholds
+    enable_save_merged      : Boolean = false // save all merged reads
+    help                    : String? = null
+    helpFull                : Boolean = false
 }
 
 workflow {
@@ -55,8 +55,8 @@ workflow {
                 reads               : fastq.reads,
                 adapter_fasta       : params.adapter_fasta,
                 discard_trimmed_pass: false,                      // Never discard reads that pass trimming thresholds, so fastp can still be used for the report only
-                save_trimmed_fail   : params.save_trimmed_fail,   // Whether to save files that failed to pass trimming thresholds ending in *.fail.fastq.gz
-                save_merged         : params.save_merged,         // Whether to save all merged reads to a file ending in *.merged.fastq.gz
+                save_trimmed_fail   : params.enable_save_trimmed_fail,   // Whether to save files that failed to pass trimming thresholds ending in *.fail.fastq.gz
+                save_merged         : params.enable_save_merged,         // Whether to save all merged reads to a file ending in *.merged.fastq.gz
                 fastp_args          : null,
                 output_prefix       : fastq.meta.read_group
             )

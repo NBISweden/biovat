@@ -164,10 +164,10 @@ nextflow_pipeline {
 
         when {
             params {
-                alignments  = "${launchDir}/alignments.yml"
-                cram_format = true
-                qualimap    = true
-                fasta       = "${projectDir}/tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta"
+                alignments         = "${launchDir}/alignments.yml"
+                enable_cram_format = true
+                enable_qualimap    = true
+                fasta              = "${projectDir}/tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta"
             }
         }
 
@@ -223,13 +223,13 @@ nextflow_pipeline {
 
         when {
             params {
-                alignments       = "${launchDir}/alignments.yml"
-                duplicate_marker = "samtools"
-                optical_distance = 250
-                cram_format      = true
-                align_qc         = false
-                fasta            = "${projectDir}/tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta"
-                fai              = "${projectDir}/tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta.fai"
+                alignments         = "${launchDir}/alignments.yml"
+                duplicate_marker   = "samtools"
+                optical_distance   = 250
+                enable_cram_format = true
+                enable_align_qc    = false
+                fasta              = "${projectDir}/tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta"
+                fai                = "${projectDir}/tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta.fai"
             }
         }
 
@@ -260,7 +260,7 @@ nextflow_pipeline {
                 alignments       = "${launchDir}/alignments.yml"
                 duplicate_marker = "picard"
                 optical_distance = 250
-                align_qc         = false
+                enable_align_qc  = false
                 fasta            = "${projectDir}/tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta"
                 fai              = "${projectDir}/tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta.fai"
             }

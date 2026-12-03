@@ -35,26 +35,26 @@ record SampleMetadata {
 }
 
 params {
-    samplesheet           : Channel<AlignmentSample>? // alignments to call, as a CSV with the columns sample, library_id, platform, single_end, alignment and index
-    alignments            : Channel<Alignment>?     // alternative to the samplesheet: alignments with their meta record, from a YAML or JSON file or a calling pipeline
-    sample_metadata       : Channel<SampleMetadata>? // sample metadata (CSV with the columns sample and population), only used with group_samples
-    variant_caller        : String = 'bcftools_multisample' // variant caller: 'bcftools_multisample' or 'gatk'
-    chunk_size            : Integer?                // chunk size (bp) for splitting the genome, default is dynamic
-    min_length            : Integer = 1000          // minimum contig length (bp) to be called
-    callset_prefix        : String = 'all_samples'  // file name prefix of the VCF with all samples
-    group_samples         : Boolean = false         // group samples into populations (bcftools_multisample only), needs sample_metadata
-    save_mpileup          : Boolean = false         // keep the bcftools mpileup output (bcftools_multisample only)
-    baq                   : Boolean = false         // compute base alignment quality in bcftools mpileup (bcftools_multisample only)
-    multiallelic_caller   : Boolean = true          // bcftools call --multiallelic-caller, else --consensus-caller (bcftools_multisample only)
-    variants_only         : Boolean = true          // bcftools call --variants-only, else write every site (bcftools_multisample only)
-    bcftools_mpileup_extra: String = ''             // additional arguments for bcftools mpileup
-    bcftools_call_extra   : String = ''             // additional arguments for bcftools call
-    fasta                 : Value<Path>?            // reference fasta, required
-    fai                   : Value<Path>?            // fai index of the reference fasta, required
-    dict                  : Value<Path>?            // sequence dictionary of the reference fasta, required for gatk
-    variant_qc            : Boolean = true          // run quality checks on the joint callset
-    help                  : String? = null
-    helpFull              : Boolean = false
+    samplesheet               : Channel<AlignmentSample>? // alignments to call, as a CSV with the columns sample, library_id, platform, single_end, alignment and index
+    alignments                : Channel<Alignment>?     // alternative to the samplesheet: alignments with their meta record, from a YAML or JSON file or a calling pipeline
+    sample_metadata           : Channel<SampleMetadata>? // sample metadata (CSV with the columns sample and population), only used with group_samples
+    variant_caller            : String = 'bcftools_multisample' // variant caller: 'bcftools_multisample' or 'gatk'
+    chunk_size                : Integer?                // chunk size (bp) for splitting the genome, default is dynamic
+    min_length                : Integer = 1000          // minimum contig length (bp) to be called
+    callset_prefix            : String = 'all_samples'  // file name prefix of the VCF with all samples
+    enable_group_samples      : Boolean = false         // group samples into populations (bcftools_multisample only), needs sample_metadata
+    enable_save_mpileup       : Boolean = false         // keep the bcftools mpileup output (bcftools_multisample only)
+    enable_baq                : Boolean = false         // compute base alignment quality in bcftools mpileup (bcftools_multisample only)
+    enable_multiallelic_caller: Boolean = true          // bcftools call --multiallelic-caller, else --consensus-caller (bcftools_multisample only)
+    enable_variants_only      : Boolean = true          // bcftools call --variants-only, else write every site (bcftools_multisample only)
+    bcftools_mpileup_extra    : String = ''             // additional arguments for bcftools mpileup
+    bcftools_call_extra       : String = ''             // additional arguments for bcftools call
+    fasta                     : Value<Path>?            // reference fasta, required
+    fai                       : Value<Path>?            // fai index of the reference fasta, required
+    dict                      : Value<Path>?            // sequence dictionary of the reference fasta, required for gatk
+    enable_variant_qc         : Boolean = true          // run quality checks on the joint callset
+    help                      : String? = null
+    helpFull                  : Boolean = false
 }
 
 workflow {
@@ -71,14 +71,14 @@ workflow {
     if ( params.variant_caller == 'gatk' && !params.dict ) {
         error "--variant_caller gatk requires --dict"
     }
-    if ( params.group_samples && !params.sample_metadata ) {
-        error "--group_samples requires --sample_metadata"
+    if ( params.enable_group_samples && !params.sample_metadata ) {
+        error "--enable_group_samples requires --sample_metadata"
     }
-    if ( params.group_samples && params.variant_caller != 'bcftools_multisample' ) {
-        error "--group_samples is only used by --variant_caller bcftools_multisample"
+    if ( params.enable_group_samples && params.variant_caller != 'bcftools_multisample' ) {
+        error "--enable_group_samples is only used by --variant_caller bcftools_multisample"
     }
-    if ( params.group_samples && !params.multiallelic_caller ) {
-        error "Population grouping with --group_samples requires the multiallelic caller. Set --multiallelic_caller true or remove --group_samples"
+    if ( params.enable_group_samples && !params.enable_multiallelic_caller ) {
+        error "Population grouping with --enable_group_samples requires the multiallelic caller. Set --enable_multiallelic_caller true or remove --enable_group_samples"
     }
     reference = REFERENCE_VALUE(params.fasta, params.fai, true)
     if ( params.variant_caller == 'gatk' ) {
@@ -129,18 +129,18 @@ workflow {
     // Population file for bcftools call --group-samples, listing every sample in the sample metadata.
     // Names in the population file but not in the VCF are ignored
     population = channel.value(record(file: null))
-    if ( params.group_samples ) {
+    if ( params.enable_group_samples ) {
         population = params.sample_metadata
             .toList()
             .flatMap { samples ->
                 if ( samples.isEmpty() ) {
-                    stageError "--group_samples requires --sample_metadata to list the samples. It has no rows"
+                    stageError "--enable_group_samples requires --sample_metadata to list the samples. It has no rows"
                 }
                 return samples
             }
             .map { sample ->
                 if ( !sample.population ) {
-                    stageError "--group_samples requires a population for every sample in --sample_metadata. Missing for: ${sample.sample}"
+                    stageError "--enable_group_samples requires a population for every sample in --sample_metadata. Missing for: ${sample.sample}"
                 }
                 "${sample.sample}\t${sample.population}"
             }
@@ -185,11 +185,11 @@ workflow {
                         intervals            : bed.chunk_bed,
                         fasta                : ref.fasta,
                         fai                  : ref.fai,
-                        save_mpileup         : params.save_mpileup,
-                        group_samples        : params.group_samples,
+                        save_mpileup         : params.enable_save_mpileup,
+                        group_samples        : params.enable_group_samples,
                         population_file      : pop.file,
-                        bcftools_mpileup_args: [ params.baq ? '' : '--no-BAQ', params.bcftools_mpileup_extra ].findAll { arg -> arg != '' }.join(' '),
-                        bcftools_call_args   : [ params.multiallelic_caller ? '--multiallelic-caller' : '--consensus-caller', params.variants_only ? '--variants-only' : '', params.bcftools_call_extra ].findAll { arg -> arg != '' }.join(' '),
+                        bcftools_mpileup_args: [ params.enable_baq ? '' : '--no-BAQ', params.bcftools_mpileup_extra ].findAll { arg -> arg != '' }.join(' '),
+                        bcftools_call_args   : [ params.enable_multiallelic_caller ? '--multiallelic-caller' : '--consensus-caller', params.enable_variants_only ? '--variants-only' : '', params.bcftools_call_extra ].findAll { arg -> arg != '' }.join(' '),
                         output_prefix        : null
                     )
                 }
@@ -352,7 +352,7 @@ workflow {
     vcftools_filter_summary = channel.empty()
     vcftools_relatedness2   = channel.empty()
     qc_multiqc_files        = channel.empty()
-    if ( params.variant_qc ) {
+    if ( params.enable_variant_qc ) {
         variant_qc = VARIANT_QC(
             record(
                 variant_calls: variant_calls,

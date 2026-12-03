@@ -96,13 +96,13 @@ nextflow_pipeline {
 
         when {
             params {
-                callset_prefix  = 'Diplacus_puniceus_red_yellow' // named in the snapshots, set here so the tests do not depend on the root test profile
-                alignments      = "${launchDir}/alignments.yml"
-                sample_metadata = "${launchDir}/sample_metadata.csv"
-                group_samples   = true
-                save_mpileup    = true
-                fasta           = "${projectDir}/tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta"
-                fai             = "${launchDir}/M_aurantiacus_v1_splitline_ordered.fasta.fai"
+                callset_prefix       = 'Diplacus_puniceus_red_yellow' // named in the snapshots, set here so the tests do not depend on the root test profile
+                alignments           = "${launchDir}/alignments.yml"
+                sample_metadata      = "${launchDir}/sample_metadata.csv"
+                enable_group_samples = true
+                enable_save_mpileup  = true
+                fasta                = "${projectDir}/tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta"
+                fai                  = "${launchDir}/M_aurantiacus_v1_splitline_ordered.fasta.fai"
             }
         }
 
@@ -139,12 +139,12 @@ nextflow_pipeline {
 
         when {
             params {
-                alignments      = "${launchDir}/alignments.yml"
-                sample_metadata = null
-                variant_qc      = false
-                callset_prefix  = 'test_dataset'
-                fasta           = "${projectDir}/tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta"
-                fai             = "${projectDir}/tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta.fai"
+                alignments        = "${launchDir}/alignments.yml"
+                sample_metadata   = null
+                enable_variant_qc = false
+                callset_prefix    = 'test_dataset'
+                fasta             = "${projectDir}/tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta"
+                fai               = "${projectDir}/tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta.fai"
             }
         }
 
@@ -173,14 +173,14 @@ nextflow_pipeline {
 
         when {
             params {
-                alignments      = "${launchDir}/alignments.yml"
-                sample_metadata = null
-                variant_caller  = 'gatk'
-                variant_qc      = false
-                callset_prefix  = 'test_dataset'
-                fasta           = "${projectDir}/tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta"
-                fai             = "${projectDir}/tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta.fai"
-                dict            = "${projectDir}/tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.dict"
+                alignments        = "${launchDir}/alignments.yml"
+                sample_metadata   = null
+                variant_caller    = 'gatk'
+                enable_variant_qc = false
+                callset_prefix    = 'test_dataset'
+                fasta             = "${projectDir}/tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta"
+                fai               = "${projectDir}/tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta.fai"
+                dict              = "${projectDir}/tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.dict"
             }
         }
 
@@ -211,14 +211,14 @@ nextflow_pipeline {
 
         when {
             params {
-                alignments      = "${launchDir}/alignments.yml"
-                sample_metadata = null
-                variant_caller  = 'gatk'
-                variant_qc      = false
-                callset_prefix  = 'test_dataset'
-                fasta           = "${projectDir}/tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta"
-                fai             = "${projectDir}/tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta.fai"
-                dict            = "${projectDir}/tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.dict"
+                alignments        = "${launchDir}/alignments.yml"
+                sample_metadata   = null
+                variant_caller    = 'gatk'
+                enable_variant_qc = false
+                callset_prefix    = 'test_dataset'
+                fasta             = "${projectDir}/tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta"
+                fai               = "${projectDir}/tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta.fai"
+                dict              = "${projectDir}/tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.dict"
             }
         }
 
@@ -248,15 +248,15 @@ nextflow_pipeline {
 
         when {
             params {
-                alignments      = "${launchDir}/alignments.yml"
-                sample_metadata = null
-                variant_caller  = 'gatk'
-                variant_qc      = false
-                chunk_size      = 200000
-                callset_prefix  = 'test_dataset'
-                fasta           = "${projectDir}/tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta"
-                fai             = "${projectDir}/tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta.fai"
-                dict            = "${projectDir}/tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.dict"
+                alignments        = "${launchDir}/alignments.yml"
+                sample_metadata   = null
+                variant_caller    = 'gatk'
+                enable_variant_qc = false
+                chunk_size        = 200000
+                callset_prefix    = 'test_dataset'
+                fasta             = "${projectDir}/tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta"
+                fai               = "${projectDir}/tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta.fai"
+                dict              = "${projectDir}/tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.dict"
             }
         }
 
@@ -321,12 +321,12 @@ nextflow_pipeline {
 
         when {
             params {
-                alignments          = "${launchDir}/alignments.yml"
-                sample_metadata     = "${launchDir}/sample_metadata.csv"
-                group_samples       = true
-                multiallelic_caller = false
-                fasta               = "${projectDir}/tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta"
-                fai                 = "${launchDir}/M_aurantiacus_v1_splitline_ordered.fasta.fai"
+                alignments                 = "${launchDir}/alignments.yml"
+                sample_metadata            = "${launchDir}/sample_metadata.csv"
+                enable_group_samples       = true
+                enable_multiallelic_caller = false
+                fasta                      = "${projectDir}/tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta"
+                fai                        = "${launchDir}/M_aurantiacus_v1_splitline_ordered.fasta.fai"
             }
         }
 
@@ -347,11 +347,11 @@ nextflow_pipeline {
 
         when {
             params {
-                alignments      = "${launchDir}/alignments.yml"
-                sample_metadata = "${launchDir}/sample_metadata_blank.csv"
-                group_samples   = true
-                fasta           = "${projectDir}/tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta"
-                fai             = "${launchDir}/M_aurantiacus_v1_splitline_ordered.fasta.fai"
+                alignments           = "${launchDir}/alignments.yml"
+                sample_metadata      = "${launchDir}/sample_metadata_blank.csv"
+                enable_group_samples = true
+                fasta                = "${projectDir}/tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta"
+                fai                  = "${launchDir}/M_aurantiacus_v1_splitline_ordered.fasta.fai"
             }
         }
 
@@ -546,13 +546,13 @@ nextflow_pipeline {
 
         when {
             params {
-                alignments      = "${launchDir}/alignments.yml"
-                sample_metadata = "${launchDir}/sample_metadata.csv"
-                group_samples   = true
-                variant_caller  = "gatk"
-                dict            = "${launchDir}/M_aurantiacus_v1_splitline_ordered.dict"
-                fasta           = "${projectDir}/tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta"
-                fai             = "${launchDir}/M_aurantiacus_v1_splitline_ordered.fasta.fai"
+                alignments           = "${launchDir}/alignments.yml"
+                sample_metadata      = "${launchDir}/sample_metadata.csv"
+                enable_group_samples = true
+                variant_caller       = "gatk"
+                dict                 = "${launchDir}/M_aurantiacus_v1_splitline_ordered.dict"
+                fasta                = "${projectDir}/tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta"
+                fai                  = "${launchDir}/M_aurantiacus_v1_splitline_ordered.fasta.fai"
             }
         }
 
@@ -573,11 +573,11 @@ nextflow_pipeline {
 
         when {
             params {
-                alignments      = "${launchDir}/alignments.yml"
-                sample_metadata = "${launchDir}/empty_metadata.csv"
-                group_samples   = true
-                fasta           = "${projectDir}/tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta"
-                fai             = "${launchDir}/M_aurantiacus_v1_splitline_ordered.fasta.fai"
+                alignments           = "${launchDir}/alignments.yml"
+                sample_metadata      = "${launchDir}/empty_metadata.csv"
+                enable_group_samples = true
+                fasta                = "${projectDir}/tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta"
+                fai                  = "${launchDir}/M_aurantiacus_v1_splitline_ordered.fasta.fai"
             }
         }
 

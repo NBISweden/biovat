@@ -58,13 +58,13 @@
             "fa_icon": "fas fa-chart-bar",
             "description": "Tools to run on the alignments. samtools flagstat always runs.",
             "properties": {
-                "riker": {
+                "enable_riker": {
                     "type": "boolean",
                     "default": true,
                     "description": "Run Riker. Requires --fasta.",
                     "fa_icon": "fas fa-check"
                 },
-                "qualimap": {
+                "enable_qualimap": {
                     "type": "boolean",
                     "default": false,
                     "description": "Run Qualimap.",

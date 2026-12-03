@@ -39,7 +39,7 @@
                     "description": "Duplicate marking tool choice.",
                     "fa_icon": "fas fa-wrench"
                 },
-                "remove_duplicates": {
+                "enable_remove_duplicates": {
                     "type": "boolean",
                     "default": false,
                     "description": "Remove alignments identified as duplicates (else mark them).",
@@ -79,28 +79,28 @@
             "fa_icon": "fas fa-chart-bar",
             "description": "Quality checks on the output alignments.",
             "properties": {
-                "cram_format": {
+                "enable_cram_format": {
                     "type": "boolean",
                     "default": false,
                     "description": "Write CRAM instead of BAM. Requires --fasta and --fai.",
                     "fa_icon": "fas fa-file"
                 },
-                "align_qc": {
+                "enable_align_qc": {
                     "type": "boolean",
                     "default": true,
                     "description": "Run quality checks on the output alignments.",
                     "fa_icon": "fas fa-check"
                 },
-                "riker": {
+                "enable_riker": {
                     "type": "boolean",
                     "default": true,
                     "description": "Run Riker in the alignment QC. Requires --fasta and --fai.",
                     "fa_icon": "fas fa-check"
                 },
-                "qualimap": {
+                "enable_qualimap": {
                     "type": "boolean",
                     "default": false,
-                    "description": "Run Qualimap in the alignment QC. Not compatible with --cram_format.",
+                    "description": "Run Qualimap in the alignment QC. Not compatible with --enable_cram_format.",
                     "fa_icon": "fas fa-check"
                 }
             }

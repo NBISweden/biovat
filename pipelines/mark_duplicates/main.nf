@@ -27,19 +27,19 @@ record Alignment {
 }
 
 params {
-    samplesheet      : Channel<AlignmentSample>? // alignments samplesheet (CSV with the columns sample, library_id, platform, single_end, alignment, index)
-    alignments       : Channel<Alignment>? // alternative to the samplesheet: library alignments with their meta record, from a YAML or JSON file or a calling pipeline
-    duplicate_marker : String = 'samtools' // duplicate marking tool to use ('picard'/'samtools')
-    remove_duplicates: Boolean = false    // remove alignments identified as duplicates (else mark them)
-    optical_distance : Integer = 100       // maximum pixel distance for optical duplicates
-    fasta            : Value<Path>?        // reference fasta
-    fai              : Value<Path>?        // fai index of the reference fasta, needed for CRAM output and Riker
-    cram_format      : Boolean = false     // write CRAM instead of BAM
-    align_qc         : Boolean = true      // run alignment QC on the deduplicated alignments
-    riker            : Boolean = true      // run Riker in the alignment QC
-    qualimap         : Boolean = false     // run Qualimap in the alignment QC
-    help             : String? = null
-    helpFull         : Boolean = false
+    samplesheet             : Channel<AlignmentSample>? // alignments samplesheet (CSV with the columns sample, library_id, platform, single_end, alignment, index)
+    alignments              : Channel<Alignment>? // alternative to the samplesheet: library alignments with their meta record, from a YAML or JSON file or a calling pipeline
+    duplicate_marker        : String = 'samtools' // duplicate marking tool to use ('picard'/'samtools')
+    enable_remove_duplicates: Boolean = false    // remove alignments identified as duplicates (else mark them)
+    optical_distance        : Integer = 100       // maximum pixel distance for optical duplicates
+    fasta                   : Value<Path>?        // reference fasta
+    fai                     : Value<Path>?        // fai index of the reference fasta, needed for CRAM output and Riker
+    enable_cram_format      : Boolean = false     // write CRAM instead of BAM
+    enable_align_qc         : Boolean = true      // run alignment QC on the deduplicated alignments
+    enable_riker            : Boolean = true      // run Riker in the alignment QC
+    enable_qualimap         : Boolean = false     // run Qualimap in the alignment QC
+    help                    : String? = null
+    helpFull                : Boolean = false
 }
 
 workflow {
@@ -47,7 +47,7 @@ workflow {
     main:
     STAGE_HELP(params.help, params.helpFull, "${moduleDir}/nextflow_schema.json", 'nextflow run pipelines/mark_duplicates --samplesheet alignments.csv --fasta reference.fasta')
     checkStageInput(params.samplesheet, params.alignments, 'alignments')
-    checkQualimapCram(params.cram_format, params.align_qc, params.qualimap)
+    checkQualimapCram(params.enable_cram_format, params.enable_align_qc, params.enable_qualimap)
     alignments = channel.empty()
     if ( params.samplesheet ) {
         alignments = params.samplesheet.map { row ->
@@ -64,7 +64,7 @@ workflow {
     alignments = alignments.toList().flatMap { rows ->
         checkNoRepeats(rows, { row -> [ row.id, row.meta.library, row.meta.pl ] }, "Marking duplicates needs one alignment per library. Merge the alignments of a library first (the merge stage).")
     }
-    reference = REFERENCE_VALUE(params.fasta, params.fai, (params.align_qc && params.riker) || params.cram_format)
+    reference = REFERENCE_VALUE(params.fasta, params.fai, (params.enable_align_qc && params.enable_riker) || params.enable_cram_format)
 
     markdup_alignments = channel.empty()
     markdup_metrics    = channel.empty()
@@ -81,7 +81,7 @@ workflow {
                         fai                       : ref.fai,
                         picard_markduplicates_args: [
                             // Always report optical metrics, tag the BAM if retaining duplicates
-                            params.remove_duplicates ? '--REMOVE_DUPLICATES true' : '--TAGGING_POLICY All',
+                            params.enable_remove_duplicates ? '--REMOVE_DUPLICATES true' : '--TAGGING_POLICY All',
                             "--OPTICAL_DUPLICATE_PIXEL_DISTANCE ${params.optical_distance}"
                         ].join(' '),
                         output_prefix             : "${aln.id}_${aln.meta.library}_${aln.meta.pl}_markdup"
@@ -112,8 +112,8 @@ workflow {
                         samtools_fixmate_args: null,
                         samtools_sort_args   : null,
                         samtools_markdup_args: [
-                            params.remove_duplicates ? '-r' : '',
-                            params.cram_format ? '--output-fmt cram' : '',
+                            params.enable_remove_duplicates ? '-r' : '',
+                            params.enable_cram_format ? '--output-fmt cram' : '',
                             // Always report optical metrics, BAM tagging is automatic
                             "-d ${params.optical_distance}",
                             '--write-index'
@@ -139,20 +139,20 @@ workflow {
     qc_riker         = channel.empty()
     qc_qualimap      = channel.empty()
     qc_multiqc_files = channel.empty()
-    if ( params.align_qc ) {
+    if ( params.enable_align_qc ) {
         // The reference has its fai index when this stage needed it. Pass it on, so that it is not created twice
         qc_fai = params.fai
-        if ( params.riker || params.cram_format ) {
+        if ( params.enable_riker || params.enable_cram_format ) {
             qc_fai = reference.map { ref -> ref.fai }
         }
         alignment_qc = ALIGNMENT_QC(
             record(
-                alignments: marked_alignments,
-                level     : 'markdup',
-                fasta     : params.fasta,
-                fai       : qc_fai,
-                riker     : params.riker,
-                qualimap  : params.qualimap
+                alignments     : marked_alignments,
+                level          : 'markdup',
+                fasta          : params.fasta,
+                fai            : qc_fai,
+                enable_riker   : params.enable_riker,
+                enable_qualimap: params.enable_qualimap
             )
         )
         qc_flagstat      = alignment_qc.flagstat
