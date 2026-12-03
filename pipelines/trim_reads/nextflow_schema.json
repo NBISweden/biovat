@@ -37,13 +37,13 @@
             "fa_icon": "fas fa-cut",
             "description": "Options for fastp.",
             "properties": {
-                "save_trimmed_fail": {
+                "enable_save_trimmed_fail": {
                     "type": "boolean",
                     "default": false,
                     "description": "Save files that failed to pass trimming thresholds ending in *.fail.fastq.gz.",
                     "fa_icon": "fas fa-save"
                 },
-                "save_merged": {
+                "enable_save_merged": {
                     "type": "boolean",
                     "default": false,
                     "description": "Save all merged reads to a file ending in *.merged.fastq.gz.",
@@ -57,7 +57,7 @@
             "fa_icon": "fas fa-chart-bar",
             "description": "MultiQC report of this stage.",
             "properties": {
-                "stage_multiqc": {
+                "enable_stage_multiqc": {
                     "type": "boolean",
                     "default": true,
                     "description": "Run MultiQC on the files of this stage. A calling pipeline that runs MultiQC on the files of all its stages sets it to false; the files are emitted either way.",

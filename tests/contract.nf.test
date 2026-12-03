@@ -37,7 +37,7 @@ nextflow_function {
                 """
                 input[0] = "${projectDir}/nextflow_schema.json"
                 input[1] = "${projectDir}/pipelines/align_reads/nextflow_schema.json"
-                input[2] = [ 'reads', 'fai', 'stage_multiqc' ]
+                input[2] = [ 'reads', 'fai', 'enable_stage_multiqc' ]
                 """
             }
         }
@@ -57,7 +57,7 @@ nextflow_function {
                 """
                 input[0] = "${projectDir}/nextflow_schema.json"
                 input[1] = "${projectDir}/pipelines/alignment_qc/nextflow_schema.json"
-                input[2] = [ 'level', 'alignments', 'fai', 'stage_multiqc' ]
+                input[2] = [ 'level', 'alignments', 'fai', 'enable_stage_multiqc' ]
                 """
             }
         }
@@ -77,7 +77,7 @@ nextflow_function {
                 """
                 input[0] = "${projectDir}/nextflow_schema.json"
                 input[1] = "${projectDir}/pipelines/call_variants/nextflow_schema.json"
-                input[2] = [ 'alignments', 'fai', 'dict', 'group_samples', 'stage_multiqc' ]
+                input[2] = [ 'alignments', 'fai', 'dict', 'enable_group_samples', 'enable_stage_multiqc' ]
                 """
             }
         }
@@ -97,7 +97,7 @@ nextflow_function {
                 """
                 input[0] = "${projectDir}/nextflow_schema.json"
                 input[1] = "${projectDir}/pipelines/ingest_bam_or_cram/nextflow_schema.json"
-                input[2] = [ 'bam_cram', 'fai', 'stage_multiqc' ]
+                input[2] = [ 'bam_cram', 'fai', 'enable_stage_multiqc' ]
                 """
             }
         }
@@ -117,7 +117,7 @@ nextflow_function {
                 """
                 input[0] = "${projectDir}/nextflow_schema.json"
                 input[1] = "${projectDir}/pipelines/mark_duplicates/nextflow_schema.json"
-                input[2] = [ 'alignments', 'fai', 'stage_multiqc' ]
+                input[2] = [ 'alignments', 'fai', 'enable_stage_multiqc' ]
                 """
             }
         }
@@ -137,7 +137,7 @@ nextflow_function {
                 """
                 input[0] = "${projectDir}/nextflow_schema.json"
                 input[1] = "${projectDir}/pipelines/merge/nextflow_schema.json"
-                input[2] = [ 'alignments', 'level', 'fai', 'stage_multiqc' ]
+                input[2] = [ 'alignments', 'level', 'fai', 'enable_stage_multiqc' ]
                 """
             }
         }
@@ -157,7 +157,7 @@ nextflow_function {
                 """
                 input[0] = "${projectDir}/nextflow_schema.json"
                 input[1] = "${projectDir}/pipelines/read_qc/nextflow_schema.json"
-                input[2] = [ 'reads', 'stage_multiqc' ]
+                input[2] = [ 'reads', 'enable_stage_multiqc' ]
                 """
             }
         }
@@ -177,7 +177,7 @@ nextflow_function {
                 """
                 input[0] = "${projectDir}/nextflow_schema.json"
                 input[1] = "${projectDir}/pipelines/trim_reads/nextflow_schema.json"
-                input[2] = [ 'reads', 'stage_multiqc' ]
+                input[2] = [ 'reads', 'enable_stage_multiqc' ]
                 """
             }
         }
@@ -197,7 +197,7 @@ nextflow_function {
                 """
                 input[0] = "${projectDir}/nextflow_schema.json"
                 input[1] = "${projectDir}/pipelines/variant_qc/nextflow_schema.json"
-                input[2] = [ 'variant_calls', 'level', 'stage_multiqc' ]
+                input[2] = [ 'variant_calls', 'level', 'enable_stage_multiqc' ]
                 """
             }
         }

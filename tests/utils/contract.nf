@@ -6,7 +6,7 @@
 
 include { schemaProperties } from './schema_params'
 
-// Every parameter of a stage is the same parameter of the root pipeline, as --x or --enable_x: same type, default,
+// Every parameter of a stage is the same parameter of the root pipeline, with the same name: same type, default,
 // choices and limits. stage_only lists the parameters that the root pipeline has no counterpart for, such as the
 // channel inputs of a stage. A boolean that is false by default has no default in the schema. The keys that make
 // nf-schema check a file (exists, mimetype, schema) are not compared: a stage schema only prints the help
@@ -19,26 +19,25 @@ def rootStageDiff(root_json, stage_json, stage_only) {
         if ( name in [ 'help', 'helpFull', 'showHidden', 'samplesheet' ] ) {
             return
         }
-        def root_name = root.containsKey(name) ? name : "enable_${name}".toString()
-        if ( !root.containsKey(root_name) ) {
+        if ( !root.containsKey(name) ) {
             if ( !(name in stage_only) ) {
-                problems << "--${name} of the stage has no counterpart in the root schema (--${name} or --enable_${name}) and is not listed as stage only".toString()
+                problems << "--${name} of the stage has no counterpart in the root schema and is not listed as stage only".toString()
             }
             return
         }
         if ( name in stage_only ) {
-            problems << "--${name} is listed as stage only, but the root schema has --${root_name}".toString()
+            problems << "--${name} is listed as stage only, but the root schema has it".toString()
         }
-        def root_prop = root[root_name]
+        def root_prop = root[name]
         [ 'type', 'enum', 'pattern', 'minimum', 'maximum', 'format' ].each { key ->
             if ( prop.get(key) != root_prop.get(key) ) {
-                problems << "--${name}: ${key} is ${prop.get(key)} in the stage and ${root_prop.get(key)} in the root (--${root_name})".toString()
+                problems << "--${name}: ${key} is ${prop.get(key)} in the stage and ${root_prop.get(key)} in the root".toString()
             }
         }
         def stage_default = prop.get('default') == false ? null : prop.get('default')
         def root_default = root_prop.get('default') == false ? null : root_prop.get('default')
         if ( stage_default != root_default ) {
-            problems << "--${name}: default is ${prop.get('default')} in the stage and ${root_prop.get('default')} in the root (--${root_name})".toString()
+            problems << "--${name}: default is ${prop.get('default')} in the stage and ${root_prop.get('default')} in the root".toString()
         }
     }
     return problems

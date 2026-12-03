@@ -260,7 +260,7 @@ workflow {
     // Raw read quality checks
     raw_read_qc = channel.empty()
     if ( enable.raw_read_qc ) {
-        read_qc       = READ_QC(record(reads: reads, stage_multiqc: false)) // MultiQC runs once below, on the multiqc_files of all stages
+        read_qc       = READ_QC(record(reads: reads, enable_stage_multiqc: false)) // MultiQC runs once below, on the multiqc_files of all stages
         raw_read_qc   = read_qc.fastqc
         multiqc_files = multiqc_files.mix(read_qc.multiqc_files)
     }
@@ -270,11 +270,11 @@ workflow {
     if ( enable.trim ) {
         trim = TRIM_READS(
             record(
-                stage_multiqc: false, // MultiQC runs once below, on the multiqc_files of all stages
-                reads            : reads,
-                adapter_fasta    : params.adapter_fasta,
-                save_trimmed_fail: params.enable_save_trimmed_fail,
-                save_merged      : params.enable_save_merged
+                enable_stage_multiqc: false, // MultiQC runs once below, on the multiqc_files of all stages
+                reads                   : reads,
+                adapter_fasta           : params.adapter_fasta,
+                enable_save_trimmed_fail: params.enable_save_trimmed_fail,
+                enable_save_merged      : params.enable_save_merged
             )
         )
         trim_reads    = trim.fastp
@@ -290,15 +290,15 @@ workflow {
     if ( enable.align ) {
         align = ALIGN_READS(
             record(
-                stage_multiqc: false, // MultiQC runs once below, on the multiqc_files of all stages
-                reads      : reads,
-                aligner    : params.aligner,
-                fasta      : fasta,
-                fai        : fai,
-                cram_format: enable.cram_format,
-                align_qc   : enable.align_qc,
-                riker      : enable.riker,
-                qualimap   : enable.qualimap
+                enable_stage_multiqc: false, // MultiQC runs once below, on the multiqc_files of all stages
+                reads             : reads,
+                aligner           : params.aligner,
+                fasta             : fasta,
+                fai               : fai,
+                enable_cram_format: enable.cram_format,
+                enable_align_qc   : enable.align_qc,
+                enable_riker      : enable.riker,
+                enable_qualimap   : enable.qualimap
             )
         )
         read_group_alignments = align.alignments
@@ -312,16 +312,16 @@ workflow {
     // We assume they are aligned, but enforce sorting/indexing to ensure compatibility
     ingest = INGEST_BAM_OR_CRAM(
         record(
-            stage_multiqc: false, // MultiQC runs once below, on the multiqc_files of all stages
+            enable_stage_multiqc: false, // MultiQC runs once below, on the multiqc_files of all stages
             bam_cram   : bam_cram_rows.map { row -> record(id: row.meta.sample, meta: readGroupMeta(row.meta), bam_cram: row.files[0], single_end: row.meta.single_end) },
             fasta      : fasta,
             fai        : fai,
             // validateReferenceRequirements has already required --fasta for the rows that need it, so without
             // one no BAM/CRAM row needs Riker or CRAM decoding (a run without BAM/CRAM rows must work without a reference)
-            cram_format: enable.cram_format && params.fasta != null,
-            align_qc   : enable.align_qc,
-            riker      : enable.riker && params.fasta != null,
-            qualimap   : enable.qualimap
+            enable_cram_format: enable.cram_format && params.fasta != null,
+            enable_align_qc   : enable.align_qc,
+            enable_riker      : enable.riker && params.fasta != null,
+            enable_qualimap   : enable.qualimap
         )
     )
     multiqc_files         = multiqc_files.mix(ingest.multiqc_files)
@@ -335,15 +335,15 @@ workflow {
     if ( requires.merge_to_library ) {
         merge_library = MERGE_TO_LIBRARY(
             record(
-                stage_multiqc: false, // MultiQC runs once below, on the multiqc_files of all stages
-                alignments : alignments_to_process,
-                level      : 'library',
-                fasta      : fasta,
-                fai        : fai,
-                cram_format: enable.cram_format,
-                align_qc   : enable.align_qc,
-                riker      : enable.riker,
-                qualimap   : enable.qualimap
+                enable_stage_multiqc: false, // MultiQC runs once below, on the multiqc_files of all stages
+                alignments        : alignments_to_process,
+                level             : 'library',
+                fasta             : fasta,
+                fai               : fai,
+                enable_cram_format: enable.cram_format,
+                enable_align_qc   : enable.align_qc,
+                enable_riker      : enable.riker,
+                enable_qualimap   : enable.qualimap
             )
         )
         alignments_to_process = toAlignments(merge_library.alignments)
@@ -363,17 +363,17 @@ workflow {
     if ( enable.mark_duplicates ) {
         markdup = MARK_DUPLICATES(
             record(
-                stage_multiqc: false, // MultiQC runs once below, on the multiqc_files of all stages
-                alignments       : alignments_to_process,
-                duplicate_marker : params.duplicate_marker,
-                remove_duplicates: params.enable_remove_duplicates,
-                optical_distance : params.optical_distance,
-                fasta            : fasta,
-                fai              : fai,
-                cram_format      : enable.cram_format,
-                align_qc         : enable.align_qc,
-                riker            : enable.riker,
-                qualimap         : enable.qualimap
+                enable_stage_multiqc: false, // MultiQC runs once below, on the multiqc_files of all stages
+                alignments              : alignments_to_process,
+                duplicate_marker        : params.duplicate_marker,
+                enable_remove_duplicates: params.enable_remove_duplicates,
+                optical_distance        : params.optical_distance,
+                fasta                   : fasta,
+                fai                     : fai,
+                enable_cram_format      : enable.cram_format,
+                enable_align_qc         : enable.align_qc,
+                enable_riker            : enable.riker,
+                enable_qualimap         : enable.qualimap
             )
         )
         alignments_to_process      = toAlignments(markdup.alignments)
@@ -393,15 +393,15 @@ workflow {
     if ( requires.merge_to_sample ) {
         merge_sample = MERGE_TO_SAMPLE(
             record(
-                stage_multiqc: false, // MultiQC runs once below, on the multiqc_files of all stages
-                alignments : alignments_to_process,
-                level      : 'sample',
-                fasta      : fasta,
-                fai        : fai,
-                cram_format: enable.cram_format,
-                align_qc   : enable.align_qc,
-                riker      : enable.riker,
-                qualimap   : enable.qualimap
+                enable_stage_multiqc: false, // MultiQC runs once below, on the multiqc_files of all stages
+                alignments        : alignments_to_process,
+                level             : 'sample',
+                fasta             : fasta,
+                fai               : fai,
+                enable_cram_format: enable.cram_format,
+                enable_align_qc   : enable.align_qc,
+                enable_riker      : enable.riker,
+                enable_qualimap   : enable.qualimap
             )
         )
         alignments_to_process = toAlignments(merge_sample.alignments)
@@ -424,24 +424,24 @@ workflow {
     if ( enable.variant_calling ) {
         call_variants = CALL_VARIANTS(
             record(
-                stage_multiqc: false, // MultiQC runs once below, on the multiqc_files of all stages
-                alignments            : alignments_to_process,
-                sample_metadata       : run_sample_metadata,
-                variant_caller        : params.variant_caller,
-                chunk_size            : params.chunk_size,
-                min_length            : params.min_length,
-                callset_prefix        : params.callset_prefix,
-                group_samples         : requires.group_samples,
-                save_mpileup          : params.enable_save_mpileup,
-                baq                   : params.enable_baq,
-                multiallelic_caller   : params.enable_multiallelic_caller,
-                variants_only         : params.enable_variants_only,
-                bcftools_mpileup_extra: params.bcftools_mpileup_extra,
-                bcftools_call_extra   : params.bcftools_call_extra,
-                fasta                 : fasta,
-                fai                   : fai,
-                dict                  : dict,
-                variant_qc            : enable.variant_qc
+                enable_stage_multiqc: false, // MultiQC runs once below, on the multiqc_files of all stages
+                alignments                : alignments_to_process,
+                sample_metadata           : run_sample_metadata,
+                variant_caller            : params.variant_caller,
+                chunk_size                : params.chunk_size,
+                min_length                : params.min_length,
+                callset_prefix            : params.callset_prefix,
+                enable_group_samples      : requires.group_samples,
+                enable_save_mpileup       : params.enable_save_mpileup,
+                enable_baq                : params.enable_baq,
+                enable_multiallelic_caller: params.enable_multiallelic_caller,
+                enable_variants_only      : params.enable_variants_only,
+                bcftools_mpileup_extra    : params.bcftools_mpileup_extra,
+                bcftools_call_extra       : params.bcftools_call_extra,
+                fasta                     : fasta,
+                fai                       : fai,
+                dict                      : dict,
+                enable_variant_qc         : enable.variant_qc
             )
         )
         genome_chunks           = channel.empty().mix(call_variants.genome_chunks)
