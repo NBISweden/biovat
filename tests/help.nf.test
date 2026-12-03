@@ -5,11 +5,11 @@ nextflow_pipeline {
     tag "pipeline"
     tag "help"
 
-    test("--helpFull") {
+    test("--help_full") {
 
         when {
             params {
-                helpFull = true
+                help_full = true
             }
         }
 

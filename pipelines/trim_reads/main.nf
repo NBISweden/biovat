@@ -23,24 +23,24 @@ record Reads {
 }
 
 params {
-    samplesheet      : Channel<Sample>? // BioVAT samplesheet (CSV). Rows with an alignment instead of fastq files are skipped
-    reads            : Channel<Reads>?  // alternative to the samplesheet: reads with their meta record, from a YAML or JSON file or a calling pipeline
-    adapter_fasta    : Path?           // adapter fasta file, if provided
-    save_trimmed_fail: Boolean = false // save files that failed to pass trimming thresholds
-    save_merged      : Boolean = false // save all merged reads
-    stage_multiqc              : Boolean = true // run MultiQC on the files of this stage. A calling pipeline that runs MultiQC on the files of all its stages sets it to false. multiqc_files is emitted either way
+    samplesheet             : Channel<Sample>? // BioVAT samplesheet (CSV). Rows with an alignment instead of fastq files are skipped
+    reads                   : Channel<Reads>?  // alternative to the samplesheet: reads with their meta record, from a YAML or JSON file or a calling pipeline
+    adapter_fasta           : Path?           // adapter fasta file, if provided
+    enable_save_trimmed_fail: Boolean = false // save files that failed to pass trimming thresholds
+    enable_save_merged      : Boolean = false // save all merged reads
+    enable_stage_multiqc       : Boolean = true // run MultiQC on the files of this stage. A calling pipeline that runs MultiQC on the files of all its stages sets it to false. multiqc_files is emitted either way
     multiqc_config             : Path?
     multiqc_title              : String?
     multiqc_logo               : Path?
     multiqc_methods_description: Path?
-    help             : String? = null
-    helpFull         : Boolean = false
+    help                    : String? = null
+    help_full               : Boolean = false
 }
 
 workflow {
 
     main:
-    STAGE_HELP(params.help, params.helpFull, "${moduleDir}/nextflow_schema.json", 'nextflow run pipelines/trim_reads --samplesheet samplesheet.csv')
+    STAGE_HELP(params.help, params.help_full, "${moduleDir}/nextflow_schema.json", 'nextflow run pipelines/trim_reads --samplesheet samplesheet.csv')
     checkStageInput(params.samplesheet, params.reads, 'reads')
     reads = channel.empty()
     if ( params.samplesheet ) {
@@ -63,8 +63,8 @@ workflow {
                 reads               : fastq.reads,
                 adapter_fasta       : params.adapter_fasta,
                 discard_trimmed_pass: false,                      // Never discard reads that pass trimming thresholds, so fastp can still be used for the report only
-                save_trimmed_fail   : params.save_trimmed_fail,   // Whether to save files that failed to pass trimming thresholds ending in *.fail.fastq.gz
-                save_merged         : params.save_merged,         // Whether to save all merged reads to a file ending in *.merged.fastq.gz
+                save_trimmed_fail   : params.enable_save_trimmed_fail,   // Whether to save files that failed to pass trimming thresholds ending in *.fail.fastq.gz
+                save_merged         : params.enable_save_merged,         // Whether to save all merged reads to a file ending in *.merged.fastq.gz
                 fastp_args          : null,
                 output_prefix       : fastq.meta.read_group
             )
@@ -76,7 +76,7 @@ workflow {
     // MultiQC and software versions of this stage
     multiqc  = channel.empty()
     versions = channel.empty()
-    if ( params.stage_multiqc ) {
+    if ( params.enable_stage_multiqc ) {
         report   = MULTIQC_REPORT(
             multiqc_files,
             params.multiqc_config,
@@ -104,7 +104,7 @@ output {
     trimmed_reads: Channel<Record> { path 'trimmed_reads' }
     multiqc_files: Channel<Path> {
         path 'multiqc_files'
-        enabled !params.stage_multiqc // published only when the stage report is off, for a MultiQC run of your own
+        enabled !params.enable_stage_multiqc // published only when the stage report is off, for a MultiQC run of your own
     }
     multiqc      : Channel<Record> { path 'multiqc' }
     versions     : Channel<Path> { path 'pipeline_info' }
