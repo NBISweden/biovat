@@ -94,29 +94,29 @@ workflow {
     reference = REFERENCE_VALUE(params.fasta, params.fai, true)
     if ( params.variant_caller == 'gatk' ) {
         // Checked in the channel itself, so that nothing using the fai starts before the check passes
-        reference = reference.combine(params.dict).map { r, dict ->
-            checkGatkContigLengths(r.fai)
-            checkGatkReferenceNames(r.fasta, r.fai, dict)
-            r
+        reference = reference.combine(params.dict).map { ref_files, dict ->
+            checkGatkContigLengths(ref_files.fai)
+            checkGatkReferenceNames(ref_files.fasta, ref_files.fai, dict)
+            ref_files
         }
     }
 
     // Alignments: from the samplesheet, or given with their meta record
     samplesheet_alignments = channel.empty()
     if ( params.samplesheet ) {
-        samplesheet_alignments = params.samplesheet.map { s ->
-            checkSampleFields(s.sample, s.library_id, null, s.platform)
+        samplesheet_alignments = params.samplesheet.map { row ->
+            checkSampleFields(row.sample, row.library_id, null, row.platform)
             record(
-                id       : s.sample,
-                meta     : record(pl: s.platform),
-                alignment: s.alignment,
-                index    : s.index
+                id       : row.sample,
+                meta     : record(pl: row.platform),
+                alignment: row.alignment,
+                index    : row.index
             )
         }
     }
     given_alignments = channel.empty()
     if ( params.alignments ) {
-        given_alignments = params.alignments.map { a -> record(id: a.id, meta: record(pl: a.meta.pl), alignment: a.alignment, index: a.index) }
+        given_alignments = params.alignments.map { aln -> record(id: aln.id, meta: record(pl: aln.meta.pl), alignment: aln.alignment, index: aln.index) }
     }
     // A sample is one alignment per platform. Several alignments of a sample have the same name and read group,
     // which GATK rejects and bcftools reads as one file
@@ -326,7 +326,7 @@ workflow {
             // sort files by chunk id (e.g. "chunk_00002") to preserve genomic order
             def sorted = calls.toSorted { a, b -> a.chunk <=> b.chunk }
             def id = "${sorted[0].meta.group_id}.${params.variant_caller}"
-            record(id: id, meta: record(samples: sorted[0].meta.samples), vcfs: sorted.collect { c -> c.vcf }.toList())
+            record(id: id, meta: record(samples: sorted[0].meta.samples), vcfs: sorted.collect { call -> call.vcf }.toList())
         }
     // The index files are only staged next to the VCFs, so they are grouped on their own to get a bag
     chunk_indexes = chunk_calls

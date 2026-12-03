@@ -81,22 +81,22 @@ workflow {
             reads
                 .combine(index)
                 .combine(reference)
-                .map { r, idx, ref ->
+                .map { fastq, idx, ref ->
                     record(
-                        id              : r.id,
-                        meta            : r.meta,
-                        reads           : r.reads,
+                        id              : fastq.id,
+                        meta            : fastq.meta,
+                        reads           : fastq.reads,
                         index           : idx.index,
                         fasta           : ref.fasta,
                         sort_bam        : true, // Enforce sorting of BAM/CRAM
-                        bwamem3_mem_args: "-R '@RG\\tID:${r.meta.platform_unit}\\tSM:${r.id}\\tLB:${r.meta.library}\\tPU:${r.meta.platform_unit}\\tPL:${r.meta.pl}'",
+                        bwamem3_mem_args: "-R '@RG\\tID:${fastq.meta.platform_unit}\\tSM:${fastq.id}\\tLB:${fastq.meta.library}\\tPU:${fastq.meta.platform_unit}\\tPL:${fastq.meta.pl}'",
                         samtools_args   : [ "--write-index", params.cram_format ? "--output-fmt cram" : "" ].findAll { arg -> arg != "" }.join(" "),
-                        output_prefix   : r.meta.read_group
+                        output_prefix   : fastq.meta.read_group
                     )
                 }
         )
         alignments = attachSingleEnd(mem, reads)
-            .map { j -> record(id: j.out.id, meta: j.out.meta, alignment: j.out.aligned, index: j.out.index, single_end: j.single_end) }
+            .map { joined -> record(id: joined.out.id, meta: joined.out.meta, alignment: joined.out.aligned, index: joined.out.index, single_end: joined.single_end) }
     } else if ( params.aligner == 'parabricks' ) {
         // Parabricks requires BWA v0.7.x indexes
         index = BWA_INDEX(
@@ -106,12 +106,12 @@ workflow {
             reads
                 .combine(index)
                 .combine(reference)
-                .map { r, idx, ref ->
+                .map { fastq, idx, ref ->
                     record(
-                        id                    : r.id,
-                        meta                  : r.meta,
-                        single_end            : r.single_end,
-                        reads                 : r.reads,
+                        id                    : fastq.id,
+                        meta                  : fastq.meta,
+                        single_end            : fastq.single_end,
+                        reads                 : fastq.reads,
                         fasta                 : ref.fasta,
                         index                 : idx.index,
                         intervals             : null,
@@ -119,15 +119,15 @@ workflow {
                         known_sites_index     : null,
                         output_fmt            : params.cram_format ? 'cram' : 'bam',
                         parabricks_fq2bam_args: [
-                            "--read-group-sm ${r.id}",
-                            "--read-group-lb ${r.meta.library}",
-                            "--read-group-pl ${r.meta.pl}",
-                            "--read-group-id-prefix ${r.meta.platform_unit}",
+                            "--read-group-sm ${fastq.id}",
+                            "--read-group-lb ${fastq.meta.library}",
+                            "--read-group-pl ${fastq.meta.pl}",
+                            "--read-group-id-prefix ${fastq.meta.platform_unit}",
                             "--gpusort",
                             "--no-markdups",
                             "--gpuwrite"
                         ].join(" "),
-                        output_prefix         : r.meta.read_group
+                        output_prefix         : fastq.meta.read_group
                     )
                 }
         )
@@ -135,9 +135,9 @@ workflow {
             fq2bam.map { out -> record(id: out.id, meta: out.meta, input: out.bam ?: out.cram, samtools_index_args: '--csi') }
         )
         alignments = attachSingleEnd(fq2bam, reads)
-            .map { j -> record(key: record(id: j.out.id, meta: j.out.meta), id: j.out.id, meta: j.out.meta, alignment: j.out.bam ?: j.out.cram, single_end: j.single_end) }
+            .map { joined -> record(key: record(id: joined.out.id, meta: joined.out.meta), id: joined.out.id, meta: joined.out.meta, alignment: joined.out.bam ?: joined.out.cram, single_end: joined.single_end) }
             .join(indexed.map { out -> record(key: record(id: out.id, meta: out.meta), index: out.index) }, by: 'key')
-            .map { a -> record(id: a.id, meta: a.meta, alignment: a.alignment, index: a.index, single_end: a.single_end) }
+            .map { aln -> record(id: aln.id, meta: aln.meta, alignment: aln.alignment, index: aln.index, single_end: aln.single_end) }
     } else {
         error "Unknown aligner '${params.aligner}', expected bwa-mem3 or parabricks"
     }

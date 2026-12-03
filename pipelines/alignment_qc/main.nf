@@ -56,12 +56,12 @@ workflow {
 
     alignments = channel.empty()
     if ( params.samplesheet ) {
-        alignments = params.samplesheet.map { s ->
-            checkSampleFields(s.sample, s.library_id, null, s.platform)
-            if ( params.level in [ 'library', 'markdup' ] && s.library_id == null ) {
-                stageError "Level '${params.level}' needs a library_id for every row of the samplesheet (missing for sample '${s.sample}')"
+        alignments = params.samplesheet.map { row ->
+            checkSampleFields(row.sample, row.library_id, null, row.platform)
+            if ( params.level in [ 'library', 'markdup' ] && row.library_id == null ) {
+                stageError "Level '${params.level}' needs a library_id for every row of the samplesheet (missing for sample '${row.sample}')"
             }
-            record(id: s.sample, meta: record(library: s.library_id, pl: s.platform, read_group: s.alignment.baseName) as Record, alignment: s.alignment, index: s.index, single_end: s.single_end)
+            record(id: row.sample, meta: record(library: row.library_id, pl: row.platform, read_group: row.alignment.baseName) as Record, alignment: row.alignment, index: row.index, single_end: row.single_end)
         }
     } else {
         alignments = params.alignments

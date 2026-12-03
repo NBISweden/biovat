@@ -33,14 +33,14 @@ workflow REFERENCE_UTILS {
         // requires.dict is set only for GATK variant calling. Checked in the channel itself, so that nothing
         // using the fai starts before the check passes
         reference_with_dict = reference_and_optional_fai
-            .map { r ->
-                checkGatkContigLengths(r.fai)
-                r
+            .map { ref_files ->
+                checkGatkContigLengths(ref_files.fai)
+                ref_files
             }
             .combine(gatk4_dict)
-            .map { r, d -> record(id: r.id, fasta: r.fasta, fai: r.fai, dict: d.dict) }
+            .map { ref_files, dict_file -> record(id: ref_files.id, fasta: ref_files.fasta, fai: ref_files.fai, dict: dict_file.dict) }
     } else {
-        reference_with_dict = reference_and_optional_fai.map { r -> record(id: r.id, fasta: r.fasta, fai: r.fai, dict: null) }
+        reference_with_dict = reference_and_optional_fai.map { ref_files -> record(id: ref_files.id, fasta: ref_files.fasta, fai: ref_files.fai, dict: null) }
     }
 
     emit:
@@ -67,7 +67,7 @@ workflow REFERENCE_VALUE {
     // No reference, unless a fasta is given
     reference = channel.value(record(id: 'no_reference', fasta: null, fai: null))
     if ( fasta && fai ) {
-        reference = fasta.combine(fai).map { f, i -> record(id: f.baseName, fasta: f, fai: i) }
+        reference = fasta.combine(fai).map { fasta_file, fai_file -> record(id: fasta_file.baseName, fasta: fasta_file, fai: fai_file) }
     } else if ( fasta && needs_fai ) {
         faidx = SAMTOOLS_FAIDX(
             fasta.map { f -> record(id: f.baseName, meta: null, fasta: f, fai: null, get_sizes: false, samtools_faidx_args: null) }
