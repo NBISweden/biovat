@@ -99,6 +99,36 @@ def checkQualimapCram(cram_format, align_qc, qualimap) {
 }
 
 //
+// The rows of an alignment stage samplesheet that have an alignment. A row with FASTQ files and no alignment is
+// skipped with one warning, as the stage cannot start from reads. A row with no alignment and no FASTQ files, or an
+// alignment without its index (or without single_end when the stage needs it), stops the run and says which columns
+// the stage reads. Stops when no row is left
+//
+def alignmentRows(rows, need_single_end: Boolean) {
+    def columns = 'sample,library_id,platform,single_end,alignment,index'
+    def reads = rows.findAll { row -> row.alignment == null && row.fastq_1 != null }
+    def kept = rows.findAll { row -> row.alignment != null || row.fastq_1 == null }
+    kept.each { row ->
+        if ( row.alignment == null ) {
+            inputError("Sample '${row.sample}' has no alignment. This stage reads a samplesheet with the columns ${columns} (the BAM/CRAM column is called alignment)")
+        }
+        if ( row.index == null ) {
+            inputError("The alignment of sample '${row.sample}' has no index. This stage reads a samplesheet with the columns ${columns}, and index is the .bai, .csi or .crai file of the alignment")
+        }
+        if ( need_single_end && row.single_end == null ) {
+            inputError("Sample '${row.sample}' has no single_end. This stage reads a samplesheet with the columns ${columns}")
+        }
+    }
+    if ( !reads.isEmpty() ) {
+        log.warn("Skipping ${reads.size()} samplesheet row(s) with FASTQ files and no alignment (sample ${reads.collect { row -> row.sample }.unique().join(', ')}): this stage starts from alignments")
+    }
+    if ( kept.isEmpty() ) {
+        inputError("The samplesheet has no row with an alignment. This stage reads a samplesheet with the columns ${columns}")
+    }
+    return kept
+}
+
+//
 // Stop when two rows of a stage input are the same item: key returns what identifies a row (for example the sample,
 // library and platform), and the message says what to do about it. Returns the rows when none repeats
 //
