@@ -206,13 +206,13 @@ params {
     samplesheet: Channel<Sample>? // BioVAT samplesheet (CSV). Rows with an alignment instead of fastq files are skipped
     reads      : Channel<Reads>?  // alternative to the samplesheet: reads with their meta record, from a YAML or JSON file or a calling pipeline
     help       : String? = null // true, or the name of a parameter to describe
-    helpFull   : Boolean = false
+    help_full  : Boolean = false
 }
 
 workflow {
 
     main:
-    STAGE_HELP(params.help, params.helpFull, "${moduleDir}/nextflow_schema.json", 'nextflow run pipelines/read_qc --samplesheet samplesheet.csv')
+    STAGE_HELP(params.help, params.help_full, "${moduleDir}/nextflow_schema.json", 'nextflow run pipelines/read_qc --samplesheet samplesheet.csv')
     checkStageInput(params.samplesheet, params.reads, 'reads')
     reads = channel.empty()
     if ( params.samplesheet ) {
@@ -462,7 +462,7 @@ Outputs are the same as before for the test profile. The differences are:
 
 **A stage.**
 
-1. Create `pipelines/<stage>/main.nf` with `nextflow.enable.types = true`, a named record type and a nullable `Channel` param for the data, Boolean and String params with defaults for the options, `help` (a String, `true` or a parameter name) and `helpFull`, an entry `workflow` with `STAGE_HELP`, `checkStageInput`, `main:` and `publish:`, and an `output` block.
+1. Create `pipelines/<stage>/main.nf` with `nextflow.enable.types = true`, a named record type and a nullable `Channel` param for the data, Boolean and String params with defaults for the options, `help` (a String, `true` or a parameter name) and `help_full`, an entry `workflow` with `STAGE_HELP`, `checkStageInput`, `main:` and `publish:`, and an `output` block.
 2. Add `nextflow.config` (include `conf/stage.config`), a hand-written `nextflow_schema.json`, and `tests/main.nf.test` with a stub test.
 3. Pass tool arguments and prefixes to the processes in record fields.
 4. Add the include and the call to `main.nf`, behind a gate. Give a second call of the same stage its own alias.

@@ -37,13 +37,13 @@ params {
     enable_riker      : Boolean = true  // run Riker during alignment QC
     enable_qualimap   : Boolean = false // run Qualimap during alignment QC
     help              : String? = null
-    helpFull          : Boolean = false
+    help_full         : Boolean = false
 }
 
 workflow {
 
     main:
-    STAGE_HELP(params.help, params.helpFull, "${moduleDir}/nextflow_schema.json", 'nextflow run pipelines/align_reads --samplesheet samplesheet.csv --fasta genome.fa')
+    STAGE_HELP(params.help, params.help_full, "${moduleDir}/nextflow_schema.json", 'nextflow run pipelines/align_reads --samplesheet samplesheet.csv --fasta genome.fa')
     checkStageInput(params.samplesheet, params.reads, 'reads')
     checkQualimapCram(params.enable_cram_format, params.enable_align_qc, params.enable_qualimap)
     reads = channel.empty()

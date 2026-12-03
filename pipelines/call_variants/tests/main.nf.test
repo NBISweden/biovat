@@ -311,7 +311,7 @@ nextflow_pipeline {
         }
     }
 
-    test("--group_samples without the multiallelic caller fails") {
+    test("--enable_group_samples without the multiallelic caller fails") {
 
         options "-stub -output-dir ${outputDir}"
 
@@ -336,7 +336,7 @@ nextflow_pipeline {
         }
     }
 
-    test("--group_samples with a sample without a population fails") {
+    test("--enable_group_samples with a sample without a population fails") {
 
         options "-stub -output-dir ${outputDir}"
 
@@ -536,7 +536,7 @@ nextflow_pipeline {
         }
     }
 
-    test("--group_samples with gatk fails") {
+    test("--enable_group_samples with gatk fails") {
 
         options "-stub -output-dir ${outputDir}"
 
@@ -558,11 +558,11 @@ nextflow_pipeline {
 
         then {
             assert workflow.failed
-            assert (workflow.stdout + workflow.stderr).toString().contains("--group_samples is only used by --variant_caller bcftools_multisample")
+            assert (workflow.stdout + workflow.stderr).toString().contains("--enable_group_samples is only used by --variant_caller bcftools_multisample")
         }
     }
 
-    test("--group_samples with an empty --sample_metadata fails") {
+    test("--enable_group_samples with an empty --sample_metadata fails") {
 
         options "-stub -output-dir ${outputDir}"
 

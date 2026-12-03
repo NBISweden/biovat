@@ -33,13 +33,13 @@ params {
     fasta        : Value<Path>?          // reference fasta, used by bcftools stats
     level        : String?               // prefix of the output files, to tell apart calls from different stages (default: none)
     help         : String? = null
-    helpFull     : Boolean = false
+    help_full    : Boolean = false
 }
 
 workflow {
 
     main:
-    STAGE_HELP(params.help, params.helpFull, "${moduleDir}/nextflow_schema.json", 'nextflow run pipelines/variant_qc --samplesheet variant_calls.csv --fasta reference.fasta')
+    STAGE_HELP(params.help, params.help_full, "${moduleDir}/nextflow_schema.json", 'nextflow run pipelines/variant_qc --samplesheet variant_calls.csv --fasta reference.fasta')
     checkStageInput(params.samplesheet, params.variant_calls, 'variant_calls')
     reference = REFERENCE_VALUE(params.fasta, null, false)
 

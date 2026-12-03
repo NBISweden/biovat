@@ -16,7 +16,7 @@ def rootStageDiff(root_json, stage_json, stage_only) {
     def problems = []
     stage.each { name, prop ->
         // --samplesheet is the common input of the stages, which BioVAT calls --input
-        if ( name in [ 'help', 'helpFull', 'showHidden', 'samplesheet' ] ) {
+        if ( name in [ 'help', 'help_full', 'show_hidden', 'samplesheet' ] ) {
             return
         }
         if ( !root.containsKey(name) ) {

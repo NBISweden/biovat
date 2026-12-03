@@ -134,7 +134,7 @@ nextflow_pipeline {
 
     // A stub run does not run the command, so this runs bwa-mem3 and samtools on one read group and checks that
     // the CRAM switch reaches the tools and the alignment is published as CRAM
-    test("bwa-mem3 - cram_format writes a CRAM") {
+    test("bwa-mem3 - enable_cram_format writes a CRAM") {
 
         options "-output-dir ${outputDir}"
 

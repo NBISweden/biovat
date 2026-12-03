@@ -33,8 +33,8 @@ workflow PIPELINE_INITIALISATION {
     nextflow_cli_args // array: List of positional nextflow CLI args
     outdir            // string: The output directory where the results will be saved
     help              // boolean: Display help message and exit
-    helpFull          // boolean: Show the full help message
-    showHidden        // boolean: Show hidden parameters in the help message
+    help_full         // boolean: Show the full help message
+    show_hidden       // boolean: Show hidden parameters in the help message
     enable            // record: stage/tool gating flags
 
     main:
@@ -70,8 +70,8 @@ workflow PIPELINE_INITIALISATION {
         validate_params,
         "${moduleDir}/../../../nextflow_schema.json",
         help,
-        helpFull,
-        showHidden,
+        help_full,
+        show_hidden,
         before_text,
         after_text,
         command,
