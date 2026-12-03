@@ -80,8 +80,14 @@ workflow {
     if ( params.variant_caller == 'gatk' && !params.dict ) {
         error "--variant_caller gatk requires --dict"
     }
+    if ( params.sample_metadata && !params.group_samples ) {
+        log.warn "--sample_metadata is ignored without --group_samples"
+    }
     if ( params.group_samples && !params.sample_metadata ) {
         error "--group_samples requires --sample_metadata"
+    }
+    if ( params.group_samples && params.variant_caller != 'bcftools_multisample' ) {
+        error "--group_samples is only used by --variant_caller bcftools_multisample"
     }
     if ( params.group_samples && !params.multiallelic_caller ) {
         error "Population grouping with --group_samples requires the multiallelic caller. Set --multiallelic_caller true or remove --group_samples"
@@ -137,6 +143,13 @@ workflow {
     population = channel.value(record(file: null))
     if ( params.group_samples ) {
         population = params.sample_metadata
+            .toList()
+            .flatMap { samples ->
+                if ( samples.isEmpty() ) {
+                    stageError "--group_samples requires --sample_metadata to list the samples. It has no rows"
+                }
+                return samples
+            }
             .map { sample ->
                 if ( !sample.population ) {
                     stageError "--group_samples requires a population for every sample in --sample_metadata. Missing for: ${sample.sample}"

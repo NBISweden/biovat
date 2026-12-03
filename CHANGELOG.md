@@ -42,6 +42,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The samplesheet channel route of `main.nf` checks unique read groups and `single_end` for BAM/CRAM rows, as the schema does for `--input`, and a missing `--reference` is reported with BioVAT's own message before any stage is set up
 - Real-data `call_variants` tests (bcftools and GATK, several chunks, one chunk, one callset per platform), run from the monkeyflower alignments with the `.crai`, `.fai` and `.dict` added to the test data
 - `id` is a field of the records of every stage (`Reads`, `BamCram`, `Alignment` and `VariantCall`), and `single_end` of the records of the stages that need it (`Reads`, `BamCram` and `Alignment` of the read and alignment stages), not a silent requirement on `meta`, as the nf-core guidelines for records ask. A YAML or JSON record without one is rejected when it is loaded, with a message that names the field and the record type. `meta` no longer holds `id` or `single_end` (`readGroupMeta()` leaves them out and no stage adds them back), and the records that a stage emits carry them as fields, so they can go straight into the next stage
+- Tests that run the tools and read their command: the optical distance (samtools and picard) and the CRAM switch reach the tools. A stub run does not run the command
+- `examples/chaining` sets `process.shell` (with `pipefail`) and the container environment variables, as the config of BioVAT does
+- `-profile gpu` is known to the stage pipelines and to `examples/chaining`. The container engine options of the profile stay with the institutional profile
+- `call_variants` rejects an empty `--sample_metadata` with `--group_samples`. bcftools was given `--group-samples null`
+- `call_variants` rejects `--group_samples` with `--variant_caller gatk`, which would ignore it
 - The standalone `call_variants` checks the GATK contig lengths of `--fai`, as `main.nf` does. GATK crashes on a contig past 2^29 bp
 - `call_variants` rejects repeated rows of a sample and platform. GATK fails on a duplicate sample, and bcftools read one file twice and the other never
 - `call_variants` with `--variant_caller gatk` checks that `--fai` and `--dict` are named after `--fasta`. GATK finds them by name next to the fasta and otherwise fails in every HaplotypeCaller task
@@ -68,6 +73,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The samplesheet checks (single-end/paired-end mix, reference required) run on the rows of `--input` before any task starts. Rows of the `samplesheet` channel and of a stage's CSV are checked one by one as they arrive
 - The nf-core subworkflow `utils_nextflow_pipeline` is patched so that the params dump handles `Path` params: paths are written as strings, maps and lists are kept (with their paths as strings), and dataflow values such as a samplesheet channel are left out
 - Software versions and MultiQC files are collected by the `multiqc` pipeline; the versions file is published through the `output` block instead of `collectFile(storeDir:)`
+- The stage pipelines and `examples/chaining` no longer set `manifest.contributors`. Nothing in Nextflow or the nf-core tools reads it from them, and a placeholder collective is not a person. The root `nextflow.config` lists the contributors
 
 ### `Fixed`
 
