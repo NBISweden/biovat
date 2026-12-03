@@ -100,8 +100,8 @@ params {
     outdir                     : String?
     monochrome_logs            : Boolean = false
     help                       : String? = null
-    helpFull                   : Boolean = false
-    showHidden                 : Boolean = false
+    help_full                  : Boolean = false
+    show_hidden                : Boolean = false
     version                    : Boolean = false
 
     // Schema validation. Set to false when including BioVAT in another pipeline
@@ -145,8 +145,8 @@ workflow {
         args,
         params.outdir,
         params.help == 'false' ? null : params.help,
-        params.helpFull,
-        params.showHidden,
+        params.help_full,
+        params.show_hidden,
         enable
     )
 

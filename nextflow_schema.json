@@ -364,13 +364,13 @@
                     "type": ["boolean", "string"],
                     "description": "Display the help message."
                 },
-                "helpFull": {
+                "help_full": {
                     "type": "boolean",
                     "description": "Display the full help message, with nested parameters."
                 },
-                "showHidden": {
+                "show_hidden": {
                     "type": "boolean",
-                    "description": "Display hidden parameters in the help message (only works with --help or --helpFull)."
+                    "description": "Display hidden parameters in the help message (only works with --help or --help_full)."
                 }
             }
         }

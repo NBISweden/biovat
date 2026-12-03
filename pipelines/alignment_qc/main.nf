@@ -42,13 +42,13 @@ params {
     multiqc_logo               : Path?
     multiqc_methods_description: Path?
     help           : String? = null
-    helpFull       : Boolean = false
+    help_full      : Boolean = false
 }
 
 workflow {
 
     main:
-    STAGE_HELP(params.help, params.helpFull, "${moduleDir}/nextflow_schema.json", 'nextflow run pipelines/alignment_qc --samplesheet alignments.csv --level sample --fasta reference.fasta --fai reference.fasta.fai')
+    STAGE_HELP(params.help, params.help_full, "${moduleDir}/nextflow_schema.json", 'nextflow run pipelines/alignment_qc --samplesheet alignments.csv --level sample --fasta reference.fasta --fai reference.fasta.fai')
     checkStageInput(params.samplesheet, params.alignments, 'alignments')
     if ( !(params.level in [ 'input', 'readgroup', 'library', 'markdup', 'sample' ]) ) {
         error "--level is required, one of input, readgroup, library, markdup, sample"
