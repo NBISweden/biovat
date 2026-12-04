@@ -195,4 +195,83 @@ nextflow_pipeline {
             assert workflow.trace.tasks().size() == 0
         }
     }
+
+    test("rows with FASTQ files are skipped with a warning - stub") {
+
+        options "-stub -output-dir ${outputDir}"
+
+        setup {
+            new File("${launchDir}/a.bam").text = ""
+            new File("${launchDir}/a.bam.csi").text = ""
+            new File("${launchDir}/reads_1.fastq.gz").text = ""
+            new File("${launchDir}/reads_2.fastq.gz").text = ""
+            new File("${launchDir}/alignments.csv").text = [
+                "sample,library_id,flowcell_id,lane,platform,fastq_1,fastq_2,alignment,index,single_end",
+                "R,1,FC1,1,ILLUMINA,${launchDir}/reads_1.fastq.gz,${launchDir}/reads_2.fastq.gz,,,",
+                "A,1,FC2,1,ILLUMINA,,,${launchDir}/a.bam,${launchDir}/a.bam.csi,false",
+            ].join("\n") + "\n"
+        }
+
+        when {
+            params {
+                samplesheet = "${launchDir}/alignments.csv"
+                level       = "sample"
+                riker       = false
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert file("${launchDir}/meta/nextflow.log").text.contains("Skipping 1 samplesheet row(s) with FASTQ files and no alignment (sample R)")
+            assert workflow.trace.succeeded().size() == 1
+        }
+    }
+
+    test("a samplesheet of only FASTQ rows fails") {
+
+        options "-stub -output-dir ${outputDir}"
+
+        setup {
+            new File("${launchDir}/reads_1.fastq.gz").text = ""
+            new File("${launchDir}/alignments.csv").text = "sample,library_id,platform,single_end,alignment,index,fastq_1\nR,1,ILLUMINA,false,,,${launchDir}/reads_1.fastq.gz\n"
+        }
+
+        when {
+            params {
+                samplesheet = "${launchDir}/alignments.csv"
+                level       = "sample"
+                riker       = false
+            }
+        }
+
+        then {
+            assert workflow.failed
+            assert (workflow.stdout + workflow.stderr).toString().contains("The samplesheet has no row with an alignment")
+        }
+    }
+
+    test("an alignment without an index fails and names the columns") {
+
+        options "-stub -output-dir ${outputDir}"
+
+        setup {
+            new File("${launchDir}/a.bam").text = ""
+            new File("${launchDir}/alignments.csv").text = "sample,library_id,platform,single_end,alignment,index\nA,1,ILLUMINA,false,${launchDir}/a.bam,\n"
+        }
+
+        when {
+            params {
+                samplesheet = "${launchDir}/alignments.csv"
+                level       = "sample"
+                riker       = false
+            }
+        }
+
+        then {
+            assert workflow.failed
+            def output = (workflow.stdout + workflow.stderr).toString()
+            assert output.contains("The alignment of sample 'A' has no index")
+            assert output.contains("sample,library_id,platform,single_end,alignment,index")
+        }
+    }
 }
