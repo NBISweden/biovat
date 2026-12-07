@@ -250,7 +250,7 @@ workflow {
             .map { workspace, gvcfs ->
                 // sort by sample id so the workspace sample order doesn't depend on channel arrival order
                 def sorted = gvcfs.toSorted { a, b -> a.sample <=> b.sample }
-                record(id: workspace.id, callset: workspace.callset, chunk: workspace.chunk, samples: sorted.collect { g -> g.sample }, gvcfs: sorted.collect { g -> g.gvcf }.toList())
+                record(id: workspace.id, callset: workspace.callset, chunk: workspace.chunk, samples: sorted.collect { gvcf_row -> gvcf_row.sample }, gvcfs: sorted.collect { gvcf_row -> gvcf_row.gvcf }.toList())
             }
         tbis_by_workspace = haplotypecaller
             .map { out -> tuple(record(id: params.callset_prefix + '.' + out.meta.pl + '.' + out.meta.chunk), out.tbi) }

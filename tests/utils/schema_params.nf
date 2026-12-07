@@ -60,14 +60,14 @@ def paramsBlock(text) {
             inside = false
             return
         }
-        def m = line =~ /^\s+(\w+)\s*:\s*([^=\/]+?)\s*(?:=\s*('[^']*'|"[^"]*"|\S+))?\s*(?:\/\/.*)?$/
-        if ( !m.matches() ) {
+        def param_match = line =~ /^\s+(\w+)\s*:\s*([^=\/]+?)\s*(?:=\s*('[^']*'|"[^"]*"|\S+))?\s*(?:\/\/.*)?$/
+        if ( !param_match.matches() ) {
             return
         }
-        def type = m.group(2).trim()
+        def type = param_match.group(2).trim()
         def base = type.replaceAll(/\?$/, '')
         def json_type = base == 'Boolean' ? 'boolean' : base == 'Integer' ? 'integer' : base in [ 'Float', 'Number' ] ? 'number' : 'string'
-        def raw = m.group(3)
+        def raw = param_match.group(3)
         def value = raw
         if ( raw != null && raw.length() >= 2 && raw[0] in [ "'", '"' ] ) {
             value = raw.substring(1, raw.length() - 1)
@@ -78,7 +78,7 @@ def paramsBlock(text) {
         else if ( json_type == 'integer' && raw != null ) {
             value = raw.toInteger()
         }
-        result[m.group(1)] = [ type: type, json_type: json_type, has_default: raw != null && raw != 'null', value: value ]
+        result[param_match.group(1)] = [ type: type, json_type: json_type, has_default: raw != null && raw != 'null', value: value ]
     }
     return result
 }

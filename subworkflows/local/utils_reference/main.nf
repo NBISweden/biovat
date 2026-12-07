@@ -70,11 +70,11 @@ workflow REFERENCE_VALUE {
         reference = fasta.combine(fai).map { fasta_file, fai_file -> record(id: fasta_file.baseName, fasta: fasta_file, fai: fai_file) }
     } else if ( fasta && needs_fai ) {
         faidx = SAMTOOLS_FAIDX(
-            fasta.map { f -> record(id: f.baseName, meta: null, fasta: f, fai: null, get_sizes: false, samtools_faidx_args: null) }
+            fasta.map { fasta_file -> record(id: fasta_file.baseName, meta: null, fasta: fasta_file, fai: null, get_sizes: false, samtools_faidx_args: null) }
         )
-        reference = fasta.combine(faidx).map { f, out -> record(id: out.id, fasta: f, fai: out.fai) }
+        reference = fasta.combine(faidx).map { fasta_file, out -> record(id: out.id, fasta: fasta_file, fai: out.fai) }
     } else if ( fasta ) {
-        reference = fasta.map { f -> record(id: f.baseName, fasta: f, fai: null) }
+        reference = fasta.map { fasta_file -> record(id: fasta_file.baseName, fasta: fasta_file, fai: null) }
     }
 
     emit:
