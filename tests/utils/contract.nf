@@ -48,10 +48,10 @@ def rootStageDiff(root_json, stage_json, stage_only) {
 def pinsDiff(project_dir) {
     def problems = []
     def versions = [ 'nextflow.config', 'conf/stage.config', 'examples/chaining/nextflow.config' ].collectEntries { path ->
-        def m = new File("${project_dir}/${path}").text =~ /nf-schema@([\d.]+)/
-        [ (path): m.find() ? m.group(1) : null ]
+        def schema_match = new File("${project_dir}/${path}").text =~ /nf-schema@([\d.]+)/
+        [ (path): schema_match.find() ? schema_match.group(1) : null ]
     }
-    if ( versions.values().any { v -> v == null } || (versions.values() as Set).size() != 1 ) {
+    if ( versions.values().any { version -> version == null } || (versions.values() as Set).size() != 1 ) {
         problems << "nf-schema is not pinned to one version in nextflow.config, conf/stage.config and examples/chaining/nextflow.config: ${versions}".toString()
     }
     def ci_match = new File("${project_dir}/.github/workflows/nf-test.yml").text =~ /NFT_VER:\s*"([\d.]+)"/
@@ -72,12 +72,12 @@ def docNamesDiff(project_dir, other_flags) {
     def known = schema_jsons.collectMany { path -> schemaProperties(new File(path).text).keySet() as List } as Set
     def problems = []
     [ 'README.md', 'docs/usage.md' ].each { path ->
-        def names = (new File("${project_dir}/${path}").text =~ /(?<![\w-])--([a-zA-Z]\w*)/).collect { m -> m[1] } as Set
-        names.findAll { n -> !(n in known) && !(n in other_flags) }.each { n ->
-            problems << "${path} names --${n}, which is not a parameter in any schema".toString()
+        def names = (new File("${project_dir}/${path}").text =~ /(?<![\w-])--([a-zA-Z]\w*)/).collect { match -> match[1] } as Set
+        names.findAll { flag -> !(flag in known) && !(flag in other_flags) }.each { flag ->
+            problems << "${path} names --${flag}, which is not a parameter in any schema".toString()
         }
     }
-    (new File("${project_dir}/assets/nf-params.yml").text =~ /(?m)^#?\s*([A-Za-z_]\w*):/).collect { m -> m[1] }.each { key ->
+    (new File("${project_dir}/assets/nf-params.yml").text =~ /(?m)^#?\s*([A-Za-z_]\w*):/).collect { match -> match[1] }.each { key ->
         if ( !(key in known) ) {
             problems << "assets/nf-params.yml has the key ${key}, which is not a parameter in any schema".toString()
         }
@@ -93,17 +93,17 @@ def samplesheetColumnsDiff(project_dir, record_not_in_schema) {
     def schema = new groovy.json.JsonSlurper().parseText(new File("${project_dir}/assets/schema_input.json").text)
     def columns = schema.items.properties.keySet() as List
     def usage = new File("${project_dir}/docs/usage.md").text
-    def table = (usage =~ /(?m)^\| `(\w+)`\s*\|/).collect { m -> m[1] }
-    def first_table = table.takeWhile { c -> c != 'population' }
+    def table = (usage =~ /(?m)^\| `(\w+)`\s*\|/).collect { match -> match[1] }
+    def first_table = table.takeWhile { column -> column != 'population' }
     if ( (first_table as Set) != (columns as Set) ) {
         problems << "docs/usage.md lists the columns ${first_table} and assets/schema_input.json has ${columns}".toString()
     }
     [ 'README.md', 'docs/usage.md' ].each { path ->
-        def header = (new File("${project_dir}/${path}").text =~ /(?m)^(sample,library_id,[\w,]+)$/).collect { m -> m[1].split(',') as List }
-        header.each { h ->
-            def unknown = h - columns
+        def header = (new File("${project_dir}/${path}").text =~ /(?m)^(sample,library_id,[\w,]+)$/).collect { match -> match[1].split(',') as List }
+        header.each { sheet_columns ->
+            def unknown = sheet_columns - columns
             if ( !unknown.isEmpty() ) {
-                problems << "${path} has the samplesheet header ${h.join(',')}, with columns that the schema does not have: ${unknown}".toString()
+                problems << "${path} has the samplesheet header ${sheet_columns.join(',')}, with columns that the schema does not have: ${unknown}".toString()
             }
         }
         if ( header.isEmpty() ) {
@@ -111,7 +111,7 @@ def samplesheetColumnsDiff(project_dir, record_not_in_schema) {
         }
     }
     def record = new File("${project_dir}/types/samplesheet.nf").text =~ /(?s)record Sample \{(.*?)\}/
-    def fields = record.find() ? (record.group(1) =~ /(?m)^\s*(\w+)\s*:/).collect { m -> m[1] } : []
+    def fields = record.find() ? (record.group(1) =~ /(?m)^\s*(\w+)\s*:/).collect { match -> match[1] } : []
     if ( ((fields as Set) + (record_not_in_schema as Set)) != (columns as Set) ) {
         problems << "The Sample record has the fields ${fields}, the schema the columns ${columns} (left out on purpose: ${record_not_in_schema})".toString()
     }
