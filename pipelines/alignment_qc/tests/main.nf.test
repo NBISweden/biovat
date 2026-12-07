@@ -223,7 +223,8 @@ nextflow_pipeline {
         then {
             assert workflow.success
             assert file("${launchDir}/meta/nextflow.log").text.contains("Skipping 1 samplesheet row(s) with FASTQ files and no alignment (sample R)")
-            assert workflow.trace.succeeded().size() == 1
+            // Only the alignment is checked: the FASTQ row of sample R has no flagstat
+            assert new File("${outputDir}/flagstat").list().toList() == [ "sample_A_ILLUMINA.flagstat" ]
         }
     }
 
