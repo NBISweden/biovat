@@ -107,9 +107,13 @@ description       = "Run the module nf-test profile with Docker"
 cmd         = "nextflow run pipelines/alignment_qc -profile docker,test --samplesheet tests/data/monkeyflower/stage_samplesheets/alignments.csv --fasta tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta --level sample -output-dir results/stage_alignment_qc"
 description = "Run alignment_qc on its own on the example alignments"
 
-[tasks.stage-merge]
-cmd         = "nextflow run pipelines/merge -profile docker,test --samplesheet tests/data/monkeyflower/stage_samplesheets/alignments.csv --fasta tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta --level library -output-dir results/stage_merge"
-description = "Run merge on its own on the example alignments"
+[tasks.stage-merge-library]
+cmd         = "nextflow run pipelines/merge -profile docker,test --samplesheet tests/data/monkeyflower/stage_samplesheets/alignments_merge.csv --fasta tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta -output-dir results/stage_merge_library"
+description = "Run merge on its own on the example alignments with the default level (library)"
+
+[tasks.stage-merge-sample]
+cmd         = "nextflow run pipelines/merge -profile docker,test --samplesheet tests/data/monkeyflower/stage_samplesheets/alignments_merge.csv --fasta tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta --level sample -output-dir results/stage_merge_sample"
+description = "Run merge on its own on the example alignments with --level sample"
 
 [tasks.stage-mark-duplicates]
 cmd         = "nextflow run pipelines/mark_duplicates -profile docker,test --samplesheet tests/data/monkeyflower/stage_samplesheets/alignments.csv --fasta tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta -output-dir results/stage_mark_duplicates"
@@ -123,9 +127,13 @@ description = "Run call_variants on its own on the example alignments"
 cmd         = "nextflow run pipelines/alignment_qc -profile docker,arm64,test --samplesheet tests/data/monkeyflower/stage_samplesheets/alignments.csv --fasta tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta --level sample -output-dir results/stage_alignment_qc"
 description = "Run alignment_qc on its own on the example alignments (arm64)"
 
-[target.osx-arm64.tasks.stage-merge]
-cmd         = "nextflow run pipelines/merge -profile docker,arm64,test --samplesheet tests/data/monkeyflower/stage_samplesheets/alignments.csv --fasta tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta --level library -output-dir results/stage_merge"
-description = "Run merge on its own on the example alignments (arm64)"
+[target.osx-arm64.tasks.stage-merge-library]
+cmd         = "nextflow run pipelines/merge -profile docker,arm64,test --samplesheet tests/data/monkeyflower/stage_samplesheets/alignments_merge.csv --fasta tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta -output-dir results/stage_merge_library"
+description = "Run merge on its own on the example alignments with the default level (library) (arm64)"
+
+[target.osx-arm64.tasks.stage-merge-sample]
+cmd         = "nextflow run pipelines/merge -profile docker,arm64,test --samplesheet tests/data/monkeyflower/stage_samplesheets/alignments_merge.csv --fasta tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta --level sample -output-dir results/stage_merge_sample"
+description = "Run merge on its own on the example alignments with --level sample (arm64)"
 
 [target.osx-arm64.tasks.stage-mark-duplicates]
 cmd         = "nextflow run pipelines/mark_duplicates -profile docker,arm64,test --samplesheet tests/data/monkeyflower/stage_samplesheets/alignments.csv --fasta tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta -output-dir results/stage_mark_duplicates"

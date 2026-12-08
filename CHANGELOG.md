@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Alignment subworkflow using bwa-mem3, can be run either on raw or trimmed reads. Readgroup tagging is drawn from `meta`
 - Parabricks `fq2bam` alignment, matches bwamem3 output (sorted, read group tagged, csi indexed)
 - Initial test data & samplesheet
+- `tests/data/monkeyflower/stage_data/` (three read group alignments of PUN-Y-LO, made with BioVAT) and `stage_samplesheets/alignments_merge.csv`, so the `merge` stage test merges at both levels
 - pixi tasks for testing & development
 - Initial test profile `conf/test.config`
 - Added stage specific boolean params for overall control of modular execution
@@ -80,6 +81,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### `Fixed`
 
+- `merge` run on its own warns when nothing can be merged at the requested level (every library, or sample at `--level sample`, has a single alignment), instead of finishing without a message (#180)
 - `--help` of BioVAT and of every stage suggests `--help_full` and `--show_hidden`, the parameters that exist. It suggested `--helpFull` and `--showHidden`, which are not declared
 - The `--alignments`, `--reads` and `--bam_cram` descriptions of the stage schemas list the fields the records have: `id` and `single_end` are fields of their own, not part of `meta`. A YAML written as the old text said was rejected
 - The typical command of the BioVAT help includes `--fasta`, `assets/nf-params.yml` points to the test samplesheet so that the example runs, and `docs/output.md` lists the files of `pipeline_info/`
