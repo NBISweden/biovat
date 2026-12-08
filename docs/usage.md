@@ -146,7 +146,9 @@ Every stage of BioVAT is also a pipeline in `pipelines/<stage>` that can be run 
 - The reference is `--fasta`, as in BioVAT. `--fai` (and `--dict` for GATK) are given to `call_variants`; the other stages create the index from `--fasta` when they need it.
 - A stage switches a tool on with the bare parameter name, where BioVAT uses `enable_`: `--riker`, `--cram_format`, `--qualimap`, `--align_qc`, `--variant_qc` and so on. BioVAT's `--enable_riker` is the stage's `--riker`.
 - The output directory is Nextflow's `-output-dir`, for example `-output-dir results`. A stage has no `--outdir`.
-- `read_qc`, `trim_reads`, `align_reads` and `ingest_bam_or_cram` read the BioVAT samplesheet above. `alignment_qc`, `merge`, `mark_duplicates` and `call_variants` read a samplesheet of alignments with the columns `sample,library_id,platform,single_end,alignment,index`. A BioVAT samplesheet works too, if it has the `alignment` and `index` columns. Rows with FASTQ files are ignored with a single warning naming the samples. `variant_qc` reads a samplesheet of variant calls with the columns `id,vcf,index`.
+- `read_qc`, `trim_reads`, `align_reads` and `ingest_bam_or_cram` read the BioVAT samplesheet above. `alignment_qc`, `merge`, `mark_duplicates` and `call_variants` read a samplesheet of alignments with the columns `sample,library_id,platform,single_end,alignment,index`. A BioVAT samplesheet works too, if it has the `alignment` and `index` columns. Rows with FASTQ files are ignored with a single warning naming the samples.
+- `variant_qc` reads a samplesheet of variant calls with the columns `id,vcf,index`.
+- `merge` runs only at the level specified by `--level` (default `library`). It warns when no group has more than one alignment, and when unmerged libraries are found but `--level sample` is set.
 
 ```bash
 nextflow run pipelines/alignment_qc -profile docker --samplesheet alignments.csv --level sample --fasta reference.fasta -output-dir results

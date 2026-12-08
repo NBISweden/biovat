@@ -103,6 +103,22 @@ workflow {
             // (samtools merge breaks position ties using input file order)
             tuple(group_meta, alns.toSorted { a, b -> a.alignment.name <=> b.alignment.name })
         }
+    // At sample level, a library with several alignment files means library merging was not done first: the full pipeline
+    // merges libraries and marks duplicates per library before merging to sample, and this run skips both
+    if ( params.level == 'sample' ) {
+        alignments.toList().subscribe { rows ->
+            def unmerged = rows
+                .findAll { aln -> aln.meta.library != null }
+                .countBy { aln -> [ aln.id, aln.meta.library, aln.meta.pl ] }
+                .findAll { _key, n -> n > 1 }
+                .keySet()
+                .collect { key -> "${key[0]} (library ${key[1]})" }
+                .unique()
+            if ( unmerged ) {
+                log.warn "Merging to sample level, but some libraries have several alignment files: ${unmerged.join(', ')}, i.e. libraries have not been merged. The recommended order of operations is library merging, duplicate marking, and then sample merging."
+            }
+        }
+    }
     // A sheet with one alignment per group has nothing to merge at this level: say so instead of finishing silently
     grouped.toList().subscribe { groups ->
         if ( groups && groups.every { _group_meta, alns -> alns.size() == 1 } ) {
