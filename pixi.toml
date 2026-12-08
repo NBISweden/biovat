@@ -116,7 +116,7 @@ cmd         = "nextflow run pipelines/mark_duplicates -profile docker,test --sam
 description = "Run mark_duplicates on its own on the example alignments"
 
 [tasks.stage-call-variants]
-cmd         = "nextflow run pipelines/call_variants -profile docker,test --samplesheet tests/data/monkeyflower/stage_samplesheets/alignments.csv --fasta tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta --fai tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta.fai -output-dir results/stage_call_variants"
+cmd         = "nextflow run pipelines/call_variants -profile docker,test --samplesheet tests/data/monkeyflower/stage_samplesheets/alignments.csv --sample_metadata tests/data/monkeyflower/sample_metadata.csv --group_samples --fasta tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta --fai tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta.fai -output-dir results/stage_call_variants"
 description = "Run call_variants on its own on the example alignments"
 
 [target.osx-arm64.tasks.stage-alignment-qc]
