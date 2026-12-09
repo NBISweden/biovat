@@ -122,7 +122,7 @@ workflow {
     // A sheet with one alignment per group has nothing to merge at this level: say so instead of finishing silently
     grouped.toList().subscribe { groups ->
         if ( groups && groups.every { _group_meta, alns -> alns.size() == 1 } ) {
-            log.warn "Nothing to merge at level '${params.level}': every ${params.level} has a single alignment file, so they are passed through unchanged and no alignment QC is run for this stage. ${params.level} merging requires multiple alignment files from the same ${params.level == 'library' ? 'library' : 'sample'}."
+            log.warn "Nothing to merge at level '${params.level}': every ${params.level} has a single alignment file."
         }
     }
     to_merge = grouped.filter { _group_meta, alns -> alns.size() > 1 }

@@ -101,7 +101,7 @@ description = "Run the local subworkflow and function nf-tests with Docker (arm6
 cmd               = "nf-test test --filter process --profile +docker,arm64 --verbose"
 description       = "Run the module nf-test profile with Docker"
 
-# Stage only test commands: each stage pipeline on its own (TEMP NOTE: not added pre-alignment stages yet)
+# Stage only test commands: each stage pipeline on its own
 
 [tasks.stage-alignment-qc]
 cmd         = "nextflow run pipelines/alignment_qc -profile docker,test --samplesheet tests/data/monkeyflower/stage_samplesheets/alignments.csv --fasta tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta --level sample -output-dir results/stage_alignment_qc -output-format none"

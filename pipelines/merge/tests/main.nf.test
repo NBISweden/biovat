@@ -111,6 +111,70 @@ nextflow_pipeline {
         }
     }
 
+    test("one alignment per library, library level warns nothing to merge - stub") {
+
+        options "-stub -output-dir ${outputDir}"
+
+        setup {
+            // One alignment per sample (and so per library): there is nothing to merge at either level
+            def rows = [ "sample,library_id,platform,single_end,alignment,index" ]
+            ["A_1", "B_1"].each { name ->
+                new File("${launchDir}/${name}.bam").text = ""
+                new File("${launchDir}/${name}.bam.csi").text = ""
+                def (sample, library) = name.tokenize('_')
+                rows << "${sample},${library},ILLUMINA,false,${launchDir}/${name}.bam,${launchDir}/${name}.bam.csi"
+            }
+            new File("${launchDir}/alignments_merge.csv").text = rows.join("\n") + "\n"
+        }
+
+        when {
+            params {
+                samplesheet = "${launchDir}/alignments_merge.csv"
+                level       = "library"
+                align_qc    = false
+            }
+        }
+
+        then {
+            assert workflow.success
+            // log.warn reaches nextflow.log, not the captured stdout
+            assert file("${launchDir}/meta/nextflow.log").text.contains("Nothing to merge at level 'library'")
+            assert workflow.trace.tasks().findAll { it.name.contains('SAMTOOLS_MERGE') }.size() == 0
+        }
+    }
+
+    test("one alignment per sample, sample level warns nothing to merge - stub") {
+
+        options "-stub -output-dir ${outputDir}"
+
+        setup {
+            // One alignment per sample (and so per library): there is nothing to merge at either level
+            def rows = [ "sample,library_id,platform,single_end,alignment,index" ]
+            ["A_1", "B_1"].each { name ->
+                new File("${launchDir}/${name}.bam").text = ""
+                new File("${launchDir}/${name}.bam.csi").text = ""
+                def (sample, library) = name.tokenize('_')
+                rows << "${sample},${library},ILLUMINA,false,${launchDir}/${name}.bam,${launchDir}/${name}.bam.csi"
+            }
+            new File("${launchDir}/alignments_merge.csv").text = rows.join("\n") + "\n"
+        }
+
+        when {
+            params {
+                samplesheet = "${launchDir}/alignments_merge.csv"
+                level       = "sample"
+                align_qc    = false
+            }
+        }
+
+        then {
+            assert workflow.success
+            // log.warn reaches nextflow.log, not the captured stdout
+            assert file("${launchDir}/meta/nextflow.log").text.contains("Nothing to merge at level 'sample'")
+            assert workflow.trace.tasks().findAll { it.name.contains('SAMTOOLS_MERGE') }.size() == 0
+        }
+    }
+
     test("a library of single-end and paired-end lanes fails") {
 
         options "-stub -output-dir ${outputDir}"
