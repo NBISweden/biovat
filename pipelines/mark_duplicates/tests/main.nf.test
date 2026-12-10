@@ -2,6 +2,7 @@ nextflow_pipeline {
 
     name "Test pipeline mark_duplicates"
     script "../main.nf"
+    config "./nextflow.config"
     tag "pipelines"
     tag "pipelines/mark_duplicates"
 
@@ -287,6 +288,31 @@ nextflow_pipeline {
                 { assert workflow.success },
                 { assert commands.any { command -> command.contains("--OPTICAL_DUPLICATE_PIXEL_DISTANCE 250") } }
             )
+        }
+    }
+
+    test("an alignment without an index fails and names the columns") {
+
+        options "-stub -output-dir ${outputDir}"
+
+        setup {
+            new File("${launchDir}/a.bam").text = ""
+            new File("${launchDir}/alignments.csv").text = "sample,library_id,platform,single_end,alignment,index\nA,1,ILLUMINA,false,${launchDir}/a.bam,\n"
+        }
+
+        when {
+            params {
+                samplesheet = "${launchDir}/alignments.csv"
+                duplicate_marker = "samtools"
+                align_qc         = false
+            }
+        }
+
+        then {
+            assert workflow.failed
+            def output = (workflow.stdout + workflow.stderr).toString()
+            assert output.contains("The alignment of sample 'A' has no index")
+            assert output.contains("sample,library_id,platform,single_end,alignment,index")
         }
     }
 }

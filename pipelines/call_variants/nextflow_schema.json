@@ -14,13 +14,13 @@
                 "samplesheet": {
                     "type": "string",
                     "format": "file-path",
-                    "description": "Alignments to call, as a CSV with one row per alignment and the columns sample, library_id, platform, single_end, alignment and index. Each platform is called as its own callset.",
+                    "description": "Alignments to call, as a CSV with one row per alignment and the columns sample, library_id, platform, single_end, alignment and index (the .bai, .csi or .crai file of the alignment). Each platform is called as its own callset. Rows with FASTQ files are skipped with a warning.",
                     "fa_icon": "fas fa-file-csv"
                 },
                 "alignments": {
                     "type": "string",
                     "format": "file-path",
-                    "description": "Alternative to --samplesheet: a YAML or JSON file with one entry per alignment, with the keys meta (a map with at least id and pl), alignment (BAM or CRAM) and index.",
+                    "description": "Alternative to --samplesheet: a YAML or JSON file with one entry per alignment, with the keys id (sample name), meta (a map with at least pl), alignment (BAM or CRAM) and index.",
                     "fa_icon": "fas fa-file"
                 },
                 "sample_metadata": {

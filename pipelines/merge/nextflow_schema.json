@@ -15,13 +15,13 @@
                     "type": "string",
                     "format": "file-path",
                     "pattern": "^\\S+\\.csv$",
-                    "description": "Alignments samplesheet (CSV) with the columns sample, library_id, platform, single_end, alignment and index. library_id is needed to merge to library level and can be empty at sample level.",
+                    "description": "Alignments samplesheet (CSV) with the columns sample, library_id, platform, single_end, alignment and index (the .bai, .csi or .crai file of the alignment). library_id is needed to merge to library level and can be empty at sample level. Rows with FASTQ files are skipped with a warning.",
                     "fa_icon": "fas fa-file-csv"
                 },
                 "alignments": {
                     "type": "string",
                     "format": "file-path",
-                    "description": "Alternative to --samplesheet: a YAML or JSON file with one entry per alignment. Fields: meta (a map with id, pl, single_end and, for library level, library), alignment (BAM/CRAM file) and index (its index). Use either --samplesheet or --alignments.",
+                    "description": "Alternative to --samplesheet: a YAML or JSON file with one entry per alignment. Fields: id (sample name), single_end, meta (a map with pl and, for library level, library), alignment (BAM/CRAM file) and index (its index). Use either --samplesheet or --alignments.",
                     "fa_icon": "fas fa-file"
                 }
             }

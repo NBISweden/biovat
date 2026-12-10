@@ -1,0 +1,4 @@
+sample,library_id,platform,single_end,alignment,index
+PUN-Y-LO,1,ILLUMINA,false,./tests/data/monkeyflower/stage_data/PUN-Y-LO.1.SRR9309469.1.bam,./tests/data/monkeyflower/stage_data/PUN-Y-LO.1.SRR9309469.1.bam.csi
+PUN-Y-LO,2,ILLUMINA,false,./tests/data/monkeyflower/stage_data/PUN-Y-LO.2.SRR9309469.1.bam,./tests/data/monkeyflower/stage_data/PUN-Y-LO.2.SRR9309469.1.bam.csi
+PUN-Y-LO,2,ILLUMINA,false,./tests/data/monkeyflower/stage_data/PUN-Y-LO.2.SRR9309470.3.bam,./tests/data/monkeyflower/stage_data/PUN-Y-LO.2.SRR9309470.3.bam.csi

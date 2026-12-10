@@ -2,6 +2,7 @@ nextflow_pipeline {
 
     name "Test pipeline call_variants"
     script "../main.nf"
+    config "./nextflow.config"
     tag "pipelines"
     tag "pipelines/call_variants"
 
@@ -653,6 +654,33 @@ nextflow_pipeline {
             // i.e. that the schema loads and no required parameter blocks it
             assert workflow.success
             assert workflow.trace.tasks().size() == 0
+        }
+    }
+
+    test("an alignment without an index fails and names the columns") {
+
+        options "-stub -output-dir ${outputDir}"
+
+        setup {
+            setupFiles(launchDir)
+            new File("${launchDir}/a.bam").text = ""
+            new File("${launchDir}/alignments.csv").text = "sample,library_id,platform,single_end,alignment,index\nA,1,ILLUMINA,false,${launchDir}/a.bam,\n"
+        }
+
+        when {
+            params {
+                samplesheet = "${launchDir}/alignments.csv"
+                sample_metadata = null
+                fasta           = "${projectDir}/tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta"
+                fai             = "${launchDir}/M_aurantiacus_v1_splitline_ordered.fasta.fai"
+            }
+        }
+
+        then {
+            assert workflow.failed
+            def output = (workflow.stdout + workflow.stderr).toString()
+            assert output.contains("The alignment of sample 'A' has no index")
+            assert output.contains("sample,library_id,platform,single_end,alignment,index")
         }
     }
 }
