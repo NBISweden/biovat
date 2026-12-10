@@ -119,10 +119,15 @@ workflow {
             }
         }
     }
-    // A sheet with one alignment per group has nothing to merge at this level: say so instead of finishing silently
+    // A warning when run on its own with a samplesheet. In the full pipeline, single-library data is normal, so it is an info line
     grouped.toList().subscribe { groups ->
         if ( groups && groups.every { _group_meta, alns -> alns.size() == 1 } ) {
-            log.warn "Nothing to merge at level '${params.level}': every ${params.level} has a single alignment file."
+            def message = "Nothing to merge at level '${params.level}': every ${params.level} has a single alignment file."
+            if ( params.samplesheet ) {
+                log.warn message
+            } else {
+                log.info message
+            }
         }
     }
     to_merge = grouped.filter { _group_meta, alns -> alns.size() > 1 }
