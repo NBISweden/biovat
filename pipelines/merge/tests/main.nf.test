@@ -129,9 +129,9 @@ nextflow_pipeline {
 
         when {
             params {
-                samplesheet = "${launchDir}/alignments_merge.csv"
-                level       = "library"
-                align_qc    = false
+                samplesheet     = "${launchDir}/alignments_merge.csv"
+                level           = "library"
+                enable_align_qc = false
             }
         }
 
@@ -161,9 +161,9 @@ nextflow_pipeline {
 
         when {
             params {
-                samplesheet = "${launchDir}/alignments_merge.csv"
-                level       = "sample"
-                align_qc    = false
+                samplesheet     = "${launchDir}/alignments_merge.csv"
+                level           = "sample"
+                enable_align_qc = false
             }
         }
 
@@ -193,9 +193,9 @@ nextflow_pipeline {
 
         when {
             params {
-                alignments = "${launchDir}/alignments.yml"
-                level      = "library"
-                align_qc   = false
+                alignments      = "${launchDir}/alignments.yml"
+                level           = "library"
+                enable_align_qc = false
             }
         }
 
@@ -226,9 +226,9 @@ nextflow_pipeline {
 
         when {
             params {
-                alignments = "${launchDir}/alignments.yml"
-                level      = "library"
-                align_qc   = false
+                alignments      = "${launchDir}/alignments.yml"
+                level           = "library"
+                enable_align_qc = false
             }
         }
 
@@ -291,9 +291,9 @@ nextflow_pipeline {
 
         when {
             params {
-                alignments = "${launchDir}/alignments.yml"
-                level      = "library"
-                align_qc   = false
+                alignments      = "${launchDir}/alignments.yml"
+                level           = "library"
+                enable_align_qc = false
             }
         }
 
@@ -314,9 +314,9 @@ nextflow_pipeline {
 
         when {
             params {
-                samplesheet = "${launchDir}/alignments.csv"
-                level       = "library"
-                align_qc    = false
+                samplesheet     = "${launchDir}/alignments.csv"
+                level           = "library"
+                enable_align_qc = false
             }
         }
 

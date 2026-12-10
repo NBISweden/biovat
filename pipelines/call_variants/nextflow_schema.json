@@ -27,7 +27,7 @@
                     "type": "string",
                     "format": "file-path",
                     "pattern": "^\\S+\\.csv$",
-                    "description": "CSV with one row per sample and the columns sample and population, as for the --sample_metadata of BioVAT. Only used with --group_samples.",
+                    "description": "CSV with one row per sample and the columns sample and population, as for the --sample_metadata of BioVAT. Only used with --enable_group_samples.",
                     "fa_icon": "fas fa-file"
                 },
                 "fasta": {
@@ -83,7 +83,7 @@
                     "description": "Minimum contig/scaffold length (bp) to be kept for variant calling. Set to 0 to keep all regions.",
                     "fa_icon": "fas fa-ruler"
                 },
-                "variant_qc": {
+                "enable_variant_qc": {
                     "type": "boolean",
                     "default": true,
                     "description": "Run quality checks (bcftools stats and vcftools) on the joint callset.",
@@ -97,30 +97,30 @@
             "fa_icon": "fas fa-dna",
             "description": "Options for --variant_caller bcftools_multisample.",
             "properties": {
-                "group_samples": {
+                "enable_group_samples": {
                     "type": "boolean",
                     "default": false,
                     "description": "Group samples into populations (bcftools call --group-samples). Needs --sample_metadata with a population for every sample.",
                     "fa_icon": "fas fa-users"
                 },
-                "save_mpileup": {
+                "enable_save_mpileup": {
                     "type": "boolean",
                     "default": false,
                     "description": "Save the bcftools mpileup output.",
                     "fa_icon": "fas fa-save"
                 },
-                "baq": {
+                "enable_baq": {
                     "type": "boolean",
                     "description": "Compute base alignment quality (BAQ) in bcftools mpileup.",
                     "fa_icon": "fas fa-check"
                 },
-                "multiallelic_caller": {
+                "enable_multiallelic_caller": {
                     "type": "boolean",
                     "default": true,
-                    "description": "Use the multiallelic caller in bcftools call (--multiallelic-caller). When false, the consensus caller is used. Population grouping (--group_samples) needs the multiallelic caller.",
+                    "description": "Use the multiallelic caller in bcftools call (--multiallelic-caller). When false, the consensus caller is used. Population grouping (--enable_group_samples) needs the multiallelic caller.",
                     "fa_icon": "fas fa-check"
                 },
-                "variants_only": {
+                "enable_variants_only": {
                     "type": "boolean",
                     "default": true,
                     "description": "Output variant sites only in bcftools call (--variants-only). When false, every site, including invariant ones, is written.",
@@ -146,7 +146,7 @@
             "fa_icon": "fas fa-chart-bar",
             "description": "MultiQC report of this stage.",
             "properties": {
-                "stage_multiqc": {
+                "enable_stage_multiqc": {
                     "type": "boolean",
                     "default": true,
                     "description": "Run MultiQC on the files of this stage. A calling pipeline that runs MultiQC on the files of all its stages sets it to false; the files are emitted either way.",
@@ -188,7 +188,7 @@
                     "description": "Display the help message.",
                     "fa_icon": "fas fa-question-circle"
                 },
-                "helpFull": {
+                "help_full": {
                     "type": "boolean",
                     "description": "Display the full help message, with nested parameters.",
                     "fa_icon": "fas fa-question-circle"

@@ -37,7 +37,7 @@ nextflow_pipeline {
         }
     }
 
-    test("stage_multiqc false - multiqc_files hold the bcftools and vcftools files - stub") {
+    test("enable_stage_multiqc false - multiqc_files hold the bcftools and vcftools files - stub") {
 
         options "-stub -output-dir ${outputDir}"
 
@@ -51,7 +51,7 @@ nextflow_pipeline {
             params {
                 variant_calls = "${launchDir}/variant_calls.yml"
                 fasta         = "${projectDir}/tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta"
-                stage_multiqc = false
+                enable_stage_multiqc = false
             }
         }
 

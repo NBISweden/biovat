@@ -30,30 +30,30 @@ record Reads {
 }
 
 params {
-    samplesheet: Channel<Sample>? // BioVAT samplesheet (CSV). Rows with an alignment instead of fastq files are skipped
-    reads      : Channel<Reads>?  // alternative to the samplesheet: reads with their meta record, from a YAML or JSON file or a calling pipeline
-    aligner    : String = 'bwa-mem3' // alignment tool: bwa-mem3 or parabricks
-    fasta      : Value<Path>?    // reference fasta
-    fai        : Value<Path>?    // fai index of the reference fasta, needed by Riker
-    cram_format: Boolean = false // write CRAM instead of BAM
-    align_qc   : Boolean = true  // run quality checks on the alignments
-    riker      : Boolean = true  // run Riker during alignment QC
-    qualimap   : Boolean = false // run Qualimap during alignment QC
-    stage_multiqc              : Boolean = true // run MultiQC on the files of this stage. A calling pipeline that runs MultiQC on the files of all its stages sets it to false. multiqc_files is emitted either way
+    samplesheet       : Channel<Sample>? // BioVAT samplesheet (CSV). Rows with an alignment instead of fastq files are skipped
+    reads             : Channel<Reads>?  // alternative to the samplesheet: reads with their meta record, from a YAML or JSON file or a calling pipeline
+    aligner           : String = 'bwa-mem3' // alignment tool: bwa-mem3 or parabricks
+    fasta             : Value<Path>?    // reference fasta
+    fai               : Value<Path>?    // fai index of the reference fasta, needed by Riker
+    enable_cram_format: Boolean = false // write CRAM instead of BAM
+    enable_align_qc   : Boolean = true  // run quality checks on the alignments
+    enable_riker      : Boolean = true  // run Riker during alignment QC
+    enable_qualimap   : Boolean = false // run Qualimap during alignment QC
+    enable_stage_multiqc       : Boolean = true // run MultiQC on the files of this stage. A calling pipeline that runs MultiQC on the files of all its stages sets it to false. multiqc_files is emitted either way
     multiqc_config             : Path?
     multiqc_title              : String?
     multiqc_logo               : Path?
     multiqc_methods_description: Path?
-    help       : String? = null
-    helpFull   : Boolean = false
+    help              : String? = null
+    help_full         : Boolean = false
 }
 
 workflow {
 
     main:
-    STAGE_HELP(params.help, params.helpFull, "${moduleDir}/nextflow_schema.json", 'nextflow run pipelines/align_reads --samplesheet samplesheet.csv --fasta genome.fa')
+    STAGE_HELP(params.help, params.help_full, "${moduleDir}/nextflow_schema.json", 'nextflow run pipelines/align_reads --samplesheet samplesheet.csv --fasta genome.fa')
     checkStageInput(params.samplesheet, params.reads, 'reads')
-    checkQualimapCram(params.cram_format, params.align_qc, params.qualimap)
+    checkQualimapCram(params.enable_cram_format, params.enable_align_qc, params.enable_qualimap)
     reads = channel.empty()
     if ( params.samplesheet ) {
         reads = params.samplesheet
@@ -68,7 +68,7 @@ workflow {
         error "Missing required parameter --fasta"
     }
 
-    reference = REFERENCE_VALUE(params.fasta, params.fai, (params.align_qc && params.riker) || params.cram_format)
+    reference = REFERENCE_VALUE(params.fasta, params.fai, (params.enable_align_qc && params.enable_riker) || params.enable_cram_format)
 
     alignments = channel.empty()
 
@@ -90,7 +90,7 @@ workflow {
                         fasta           : ref.fasta,
                         sort_bam        : true, // Enforce sorting of BAM/CRAM
                         bwamem3_mem_args: "-R '@RG\\tID:${fastq.meta.platform_unit}\\tSM:${fastq.id}\\tLB:${fastq.meta.library}\\tPU:${fastq.meta.platform_unit}\\tPL:${fastq.meta.pl}'",
-                        samtools_args   : [ "--write-index", params.cram_format ? "--output-fmt cram" : "" ].findAll { arg -> arg != "" }.join(" "),
+                        samtools_args   : [ "--write-index", params.enable_cram_format ? "--output-fmt cram" : "" ].findAll { arg -> arg != "" }.join(" "),
                         output_prefix   : fastq.meta.read_group
                     )
                 }
@@ -117,7 +117,7 @@ workflow {
                         intervals             : null,
                         known_sites           : null,
                         known_sites_index     : null,
-                        output_fmt            : params.cram_format ? 'cram' : 'bam',
+                        output_fmt            : params.enable_cram_format ? 'cram' : 'bam',
                         parabricks_fq2bam_args: [
                             "--read-group-sm ${fastq.id}",
                             "--read-group-lb ${fastq.meta.library}",
@@ -147,21 +147,21 @@ workflow {
     qc_riker         = channel.empty()
     qc_qualimap      = channel.empty()
     qc_multiqc_files = channel.empty()
-    if ( params.align_qc ) {
+    if ( params.enable_align_qc ) {
         // The reference has its fai index when this stage needed it. Pass it on, so that it is not created twice
         qc_fai = params.fai
-        if ( params.riker || params.cram_format ) {
+        if ( params.enable_riker || params.enable_cram_format ) {
             qc_fai = reference.map { ref -> ref.fai }
         }
         alignment_qc = ALIGNMENT_QC(
             record(
-                stage_multiqc: false,
-                alignments: alignments,
-                level     : 'readgroup',
-                fasta     : params.fasta,
-                fai       : qc_fai,
-                riker     : params.riker,
-                qualimap  : params.qualimap
+                enable_stage_multiqc: false,
+                alignments     : alignments,
+                level          : 'readgroup',
+                fasta          : params.fasta,
+                fai            : qc_fai,
+                enable_riker   : params.enable_riker,
+                enable_qualimap: params.enable_qualimap
             )
         )
         qc_flagstat      = alignment_qc.flagstat
@@ -175,7 +175,7 @@ workflow {
     // MultiQC and software versions of this stage
     multiqc  = channel.empty()
     versions = channel.empty()
-    if ( params.stage_multiqc ) {
+    if ( params.enable_stage_multiqc ) {
         report   = MULTIQC_REPORT(
             multiqc_files,
             params.multiqc_config,
@@ -206,7 +206,7 @@ output {
     qualimap     : Channel<Record> { path 'qualimap' }
     multiqc_files: Channel<Path> {
         path 'multiqc_files'
-        enabled !params.stage_multiqc // published only when the stage report is off, for a MultiQC run of your own
+        enabled !params.enable_stage_multiqc // published only when the stage report is off, for a MultiQC run of your own
     }
     multiqc      : Channel<Record> { path 'multiqc' }
     versions     : Channel<Path> { path 'pipeline_info' }

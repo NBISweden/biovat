@@ -134,7 +134,7 @@ nextflow_pipeline {
 
     // A stub run does not run the command, so this runs bwa-mem3 and samtools on one read group and checks that
     // the CRAM switch reaches the tools and the alignment is published as CRAM
-    test("bwa-mem3 - cram_format writes a CRAM") {
+    test("bwa-mem3 - enable_cram_format writes a CRAM") {
 
         options "-output-dir ${outputDir}"
 
@@ -150,11 +150,11 @@ nextflow_pipeline {
 
         when {
             params {
-                reads       = "${launchDir}/reads.yml"
-                cram_format = true
-                align_qc    = false
-                fasta       = "${projectDir}/tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta"
-                fai         = "${projectDir}/tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta.fai"
+                reads              = "${launchDir}/reads.yml"
+                enable_cram_format = true
+                enable_align_qc    = false
+                fasta              = "${projectDir}/tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta"
+                fai                = "${projectDir}/tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta.fai"
             }
         }
 

@@ -35,19 +35,19 @@ params {
     variant_calls: Channel<VariantCall>?       // alternative to the samplesheet: variant calls with their meta record, from a YAML or JSON file or a calling pipeline
     fasta        : Value<Path>?          // reference fasta, used by bcftools stats
     level        : String?               // prefix of the output files, to tell apart calls from different stages (default: none)
-    stage_multiqc              : Boolean = true // run MultiQC on the files of this stage. A calling pipeline that runs MultiQC on the files of all its stages sets it to false. multiqc_files is emitted either way
+    enable_stage_multiqc       : Boolean = true // run MultiQC on the files of this stage. A calling pipeline that runs MultiQC on the files of all its stages sets it to false. multiqc_files is emitted either way
     multiqc_config             : Path?
     multiqc_title              : String?
     multiqc_logo               : Path?
     multiqc_methods_description: Path?
     help         : String? = null
-    helpFull     : Boolean = false
+    help_full    : Boolean = false
 }
 
 workflow {
 
     main:
-    STAGE_HELP(params.help, params.helpFull, "${moduleDir}/nextflow_schema.json", 'nextflow run pipelines/variant_qc --samplesheet variant_calls.csv --fasta reference.fasta')
+    STAGE_HELP(params.help, params.help_full, "${moduleDir}/nextflow_schema.json", 'nextflow run pipelines/variant_qc --samplesheet variant_calls.csv --fasta reference.fasta')
     checkStageInput(params.samplesheet, params.variant_calls, 'variant_calls')
     reference = REFERENCE_VALUE(params.fasta, null, false)
 
@@ -107,7 +107,7 @@ workflow {
     // MultiQC and software versions of this stage
     multiqc  = channel.empty()
     versions = channel.empty()
-    if ( params.stage_multiqc ) {
+    if ( params.enable_stage_multiqc ) {
         report   = MULTIQC_REPORT(
             multiqc_files,
             params.multiqc_config,
@@ -140,7 +140,7 @@ output {
     vcftools_relatedness2  : Channel<Record> { path 'vcftools' }
     multiqc_files          : Channel<Path> {
         path 'multiqc_files'
-        enabled !params.stage_multiqc // published only when the stage report is off, for a MultiQC run of your own
+        enabled !params.enable_stage_multiqc // published only when the stage report is off, for a MultiQC run of your own
     }
     multiqc                : Channel<Record> { path 'multiqc' }
     versions               : Channel<Path> { path 'pipeline_info' }

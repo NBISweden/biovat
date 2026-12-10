@@ -58,13 +58,13 @@
             "fa_icon": "fas fa-chart-bar",
             "description": "Tools to run on the alignments. samtools flagstat always runs.",
             "properties": {
-                "riker": {
+                "enable_riker": {
                     "type": "boolean",
                     "default": true,
                     "description": "Run Riker. Requires --fasta.",
                     "fa_icon": "fas fa-check"
                 },
-                "qualimap": {
+                "enable_qualimap": {
                     "type": "boolean",
                     "default": false,
                     "description": "Run Qualimap.",
@@ -78,7 +78,7 @@
             "fa_icon": "fas fa-chart-bar",
             "description": "MultiQC report of this stage.",
             "properties": {
-                "stage_multiqc": {
+                "enable_stage_multiqc": {
                     "type": "boolean",
                     "default": true,
                     "description": "Run MultiQC on the files of this stage. A calling pipeline that runs MultiQC on the files of all its stages sets it to false; the files are emitted either way.",
@@ -120,7 +120,7 @@
                     "description": "Display the help message.",
                     "fa_icon": "fas fa-question-circle"
                 },
-                "helpFull": {
+                "help_full": {
                     "type": "boolean",
                     "description": "Display the full help message, with nested parameters.",
                     "fa_icon": "fas fa-question-circle"

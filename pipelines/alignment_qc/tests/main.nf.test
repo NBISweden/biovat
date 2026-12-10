@@ -57,9 +57,9 @@ nextflow_pipeline {
 
         when {
             params {
-                samplesheet = "${launchDir}/alignments.csv"
-                level       = "library"
-                riker       = false
+                samplesheet  = "${launchDir}/alignments.csv"
+                level        = "library"
+                enable_riker = false
             }
         }
 
@@ -86,9 +86,9 @@ nextflow_pipeline {
 
         when {
             params {
-                samplesheet = "${launchDir}/alignments.csv"
-                level       = "library"
-                riker       = false
+                samplesheet  = "${launchDir}/alignments.csv"
+                level        = "library"
+                enable_riker = false
             }
         }
 
@@ -110,8 +110,8 @@ nextflow_pipeline {
 
         when {
             params {
-                samplesheet = "${launchDir}/alignments.csv"
-                riker       = false
+                samplesheet  = "${launchDir}/alignments.csv"
+                enable_riker = false
             }
         }
 
@@ -133,9 +133,9 @@ nextflow_pipeline {
 
         when {
             params {
-                alignments = "${launchDir}/alignments.yml"
-                level      = "lane"
-                riker      = false
+                alignments   = "${launchDir}/alignments.yml"
+                level        = "lane"
+                enable_riker = false
             }
         }
 
@@ -198,9 +198,9 @@ nextflow_pipeline {
 
         when {
             params {
-                samplesheet = "${launchDir}/alignments.csv"
-                level       = "sample"
-                riker       = false
+                samplesheet  = "${launchDir}/alignments.csv"
+                level        = "sample"
+                enable_riker = false
             }
         }
 
@@ -223,9 +223,9 @@ nextflow_pipeline {
 
         when {
             params {
-                samplesheet = "${launchDir}/alignments.csv"
-                level       = "sample"
-                riker       = false
+                samplesheet  = "${launchDir}/alignments.csv"
+                level        = "sample"
+                enable_riker = false
             }
         }
 
@@ -246,9 +246,9 @@ nextflow_pipeline {
 
         when {
             params {
-                samplesheet = "${launchDir}/alignments.csv"
-                level       = "sample"
-                riker       = false
+                samplesheet  = "${launchDir}/alignments.csv"
+                level        = "sample"
+                enable_riker = false
             }
         }
 

@@ -94,8 +94,8 @@ nextflow_pipeline {
 
         when {
             params {
-                samplesheet = "${launchDir}/samplesheet.csv"
-                riker       = false
+                samplesheet  = "${launchDir}/samplesheet.csv"
+                enable_riker = false
             }
         }
 
@@ -179,8 +179,8 @@ nextflow_pipeline {
 
         when {
             params {
-                samplesheet = "${launchDir}/samplesheet.csv"
-                riker       = false
+                samplesheet  = "${launchDir}/samplesheet.csv"
+                enable_riker = false
             }
         }
 
