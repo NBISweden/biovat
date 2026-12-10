@@ -104,7 +104,7 @@ workflow {
             tuple(group_meta, alns.toSorted { a, b -> a.alignment.name <=> b.alignment.name })
         }
     // At sample level, a library with several alignment files means library merging was not done first: the full pipeline
-    // merges libraries and marks duplicates per library before merging to sample, and this run skips both
+    // merges libraries and marks duplicates per library before merging to sample
     if ( params.level == 'sample' ) {
         alignments.toList().subscribe { rows ->
             def unmerged = rows
@@ -115,7 +115,7 @@ workflow {
                 .collect { key -> "${key[0]} (library ${key[1]})" }
                 .unique()
             if ( unmerged ) {
-                log.warn "Merging to sample level, but some libraries have several alignment files: ${unmerged.join(', ')}, i.e. libraries have not been merged. The recommended order of operations is library merging, duplicate marking, and then sample merging."
+                log.warn "Merging to sample level, but some libraries have not been merged. Multiple alignment files were found for: ${unmerged.join(', ')}.\nThe recommended order of operations is library merging, duplicate marking, and then sample merging."
             }
         }
     }

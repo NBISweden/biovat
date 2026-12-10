@@ -175,6 +175,38 @@ nextflow_pipeline {
         }
     }
 
+    test("one alignment per library from alignments, as the full pipeline passes - nothing to merge is info, not a warning - stub") {
+
+        options "-stub -output-dir ${outputDir}"
+
+        setup {
+            // The full pipeline passes alignments, not a samplesheet, and single-library data is normal there
+            def rows = []
+            ["A_1", "B_1"].each { name ->
+                new File("${launchDir}/${name}.bam").text = ""
+                new File("${launchDir}/${name}.bam.csi").text = ""
+                def (sample, library) = name.tokenize('_')
+                rows << "- {meta: {library: '${library}', pl: ILLUMINA, single_end: false}, id: ${sample}, single_end: false, alignment: ${launchDir}/${name}.bam, index: ${launchDir}/${name}.bam.csi}"
+            }
+            new File("${launchDir}/alignments.yml").text = rows.join("\n") + "\n"
+        }
+
+        when {
+            params {
+                alignments = "${launchDir}/alignments.yml"
+                level      = "library"
+                align_qc   = false
+            }
+        }
+
+        then {
+            assert workflow.success
+            def lines = file("${launchDir}/meta/nextflow.log").readLines().findAll { it.contains("Nothing to merge at level 'library'") }
+            assert lines.size() == 1
+            assert lines.every { it.contains(" INFO ") }
+        }
+    }
+
     test("a library of single-end and paired-end lanes fails") {
 
         options "-stub -output-dir ${outputDir}"

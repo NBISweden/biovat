@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Alignment subworkflow using bwa-mem3, can be run either on raw or trimmed reads. Readgroup tagging is drawn from `meta`
 - Parabricks `fq2bam` alignment, matches bwamem3 output (sorted, read group tagged, csi indexed)
 - Initial test data & samplesheet
-- `tests/data/monkeyflower/stage_data/` (three read group alignments of PUN-Y-LO, made with BioVAT) and `stage_samplesheets/alignments_merge.csv`, so the `merge` stage test merges at both levels
+- `tests/data/monkeyflower/stage_data/` (three read group alignments of PUN-Y-LO, made with BioVAT) and `stage_samplesheets/alignments_merge.csv`, so the `merge` stage can be run on its own at both levels (`pixi run stage-merge-library`, `pixi run stage-merge-sample`)
 - pixi tasks for testing & development
 - Initial test profile `conf/test.config`
 - Added stage specific boolean params for overall control of modular execution
