@@ -10,6 +10,7 @@ include { REFERENCE_VALUE          } from '../../subworkflows/local/utils_refere
 include { STAGE_HELP               } from '../../subworkflows/local/utils_stage_help/main'
 include { checkStageInput          } from '../../subworkflows/local/utils_stage_help/main'
 include { checkSampleFields        } from '../../subworkflows/local/utils_stage_help/main'
+include { alignmentRows            } from '../../subworkflows/local/utils_stage_help/main'
 include { checkReferenceForInput   } from '../../subworkflows/local/utils_stage_help/main'
 include { checkQualimapCram        } from '../../subworkflows/local/utils_stage_help/main'
 include { attachSingleEnd          } from '../../subworkflows/local/utils_stage_help/main'
@@ -58,7 +59,7 @@ workflow {
     checkQualimapCram(params.cram_format, params.align_qc, params.qualimap)
     alignments = channel.empty()
     if ( params.samplesheet ) {
-        alignments = params.samplesheet.map { s ->
+        alignments = params.samplesheet.toList().flatMap { rows -> alignmentRows(rows, true) }.map { s ->
             checkSampleFields(s.sample, s.library_id, null, s.platform)
             if ( params.level == 'library' && s.library_id == null ) {
                 stageError "Merging to library level needs a library_id for every row of the samplesheet (missing for sample '${s.sample}')"
@@ -102,6 +103,33 @@ workflow {
             // (samtools merge breaks position ties using input file order)
             tuple(group_meta, alns.toSorted { a, b -> a.alignment.name <=> b.alignment.name })
         }
+    // At sample level, a library with several alignment files means library merging was not done first: the full pipeline
+    // merges libraries and marks duplicates per library before merging to sample
+    if ( params.level == 'sample' ) {
+        alignments.toList().subscribe { rows ->
+            def unmerged = rows
+                .findAll { aln -> aln.meta.library != null }
+                .countBy { aln -> [ aln.id, aln.meta.library, aln.meta.pl ] }
+                .findAll { _key, n -> n > 1 }
+                .keySet()
+                .collect { key -> "${key[0]} (library ${key[1]})" }
+                .unique()
+            if ( unmerged ) {
+                log.warn "Merging to sample level, but some libraries have not been merged. Multiple alignment files were found for: ${unmerged.join(', ')}.\nThe recommended order of operations is library merging, duplicate marking, and then sample merging."
+            }
+        }
+    }
+    // A warning when run on its own with a samplesheet. In the full pipeline, single-library data is normal, so it is an info line
+    grouped.toList().subscribe { groups ->
+        if ( groups && groups.every { _group_meta, alns -> alns.size() == 1 } ) {
+            def message = "Nothing to merge at level '${params.level}': every ${params.level} has a single alignment file."
+            if ( params.samplesheet ) {
+                log.warn message
+            } else {
+                log.info message
+            }
+        }
+    }
     to_merge = grouped.filter { _group_meta, alns -> alns.size() > 1 }
     skipped  = grouped
         .filter { _group_meta, alns -> alns.size() == 1 }

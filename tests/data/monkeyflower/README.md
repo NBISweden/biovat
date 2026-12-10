@@ -46,3 +46,5 @@ BAM/CRAM fixtures drop the `_R1`/`_R2` suffix.
 The `.fai`, `.dict` and `.crai` files are the samtools indexes and the sequence dictionary of the reference and of `PUN-R-MT_1_repeat2.cram`.
 The `call_variants` tests, which start from alignments, read them directly.
 The dictionary has no `UR` field, so it does not depend on where the reference is stored.
+
+`stage_data/` holds three read group alignments of PUN-Y-LO (library 1, and library 2 on two flowcells), made by running BioVAT on those rows of `samplesheet.csv` with only trimming and alignment enabled. `stage_samplesheets/alignments_merge.csv` lists them: `merge` merges library 2 at library level and all three at sample level. `stage_samplesheets/alignments.csv` has one alignment per library, so there is nothing to merge.

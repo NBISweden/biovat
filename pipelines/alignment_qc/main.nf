@@ -13,6 +13,7 @@ include { REFERENCE_VALUE        } from '../../subworkflows/local/utils_referenc
 include { STAGE_HELP             } from '../../subworkflows/local/utils_stage_help/main'
 include { checkStageInput        } from '../../subworkflows/local/utils_stage_help/main'
 include { checkSampleFields      } from '../../subworkflows/local/utils_stage_help/main'
+include { alignmentRows          } from '../../subworkflows/local/utils_stage_help/main'
 include { checkReferenceForInput } from '../../subworkflows/local/utils_stage_help/main'
 include { stageError             } from '../../subworkflows/local/utils_stage_help/main'
 include { MULTIQC_REPORT        } from '../../subworkflows/local/multiqc_report/main'
@@ -56,7 +57,7 @@ workflow {
 
     alignments = channel.empty()
     if ( params.samplesheet ) {
-        alignments = params.samplesheet.map { s ->
+        alignments = params.samplesheet.toList().flatMap { rows -> alignmentRows(rows, true) }.map { s ->
             checkSampleFields(s.sample, s.library_id, null, s.platform)
             if ( params.level in [ 'library', 'markdup' ] && s.library_id == null ) {
                 stageError "Level '${params.level}' needs a library_id for every row of the samplesheet (missing for sample '${s.sample}')"

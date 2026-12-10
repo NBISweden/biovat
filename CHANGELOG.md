@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Alignment subworkflow using bwa-mem3, can be run either on raw or trimmed reads. Readgroup tagging is drawn from `meta`
 - Parabricks `fq2bam` alignment, matches bwamem3 output (sorted, read group tagged, csi indexed)
 - Initial test data & samplesheet
+- `tests/data/monkeyflower/stage_data/` (three read group alignments of PUN-Y-LO, made with BioVAT) and `stage_samplesheets/alignments_merge.csv`, so the `merge` stage can be run on its own at both levels (`pixi run stage-merge-library`, `pixi run stage-merge-sample`)
 - pixi tasks for testing & development
 - Initial test profile `conf/test.config`
 - Added stage specific boolean params for overall control of modular execution
@@ -56,6 +57,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Genome chunk concatenation is shared by all variant callers, and the joint VCF and its variant QC outputs are named after the platform and the caller (see the next entry)
 - Long-read samplesheet rows (`ONT`, `PACBIO`) are branched off at the start of the workflow, ahead of any preprocessing, and excluded with a warning until a long-read path exists. Certain short-read platforms continue through preprocessing and variant calling (previously only `ILLUMINA` alignments were variant called), each platform is variant called as its own callset, so the joint VCF is now named `<callset_prefix>.<platform>.<variant_caller>.vcf.gz` and a sample sequenced on several platforms appears in each platform's VCF
 - Bcftools mpileup output: change from the pattern used by nf-core. Instead of bgzipping compressed output, output uncompressed, then recompress with bcftools. This leads to equivalent compression on the test files, plus it's directly readable by bcftools (previously it had to be unzipped and piped into bcftools)
+- The alignment stages (`alignment_qc`, `merge`, `mark_duplicates`, `call_variants`) skip the rows of a samplesheet that have FASTQ files and no alignment, with one warning that names the samples. A row with no alignment and no FASTQ files, an alignment without an `index`, or a samplesheet without alignments stops the run with a message that lists the columns the stage reads. `tests/data/monkeyflower/alignments.csv` is an example of that samplesheet
 
 ### `Changed`
 
@@ -79,6 +81,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### `Fixed`
 
+- `merge` run on its own warns when nothing can be merged at the requested level (every library, or sample at `--level sample`, has a single alignment), instead of finishing without a message (#180)
+- `merge` run on its own with `--level sample` warns when a library still has several alignment files, since libraries were not merged and duplicates not marked per library first (#180)
 - `--help` of BioVAT and of every stage suggests `--help_full` and `--show_hidden`, the parameters that exist. It suggested `--helpFull` and `--showHidden`, which are not declared
 - The `--alignments`, `--reads` and `--bam_cram` descriptions of the stage schemas list the fields the records have: `id` and `single_end` are fields of their own, not part of `meta`. A YAML written as the old text said was rejected
 - The typical command of the BioVAT help includes `--fasta`, `assets/nf-params.yml` points to the test samplesheet so that the example runs, and `docs/output.md` lists the files of `pipeline_info/`

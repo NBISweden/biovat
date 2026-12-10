@@ -15,7 +15,7 @@
                     "type": "string",
                     "format": "file-path",
                     "pattern": "^\\S+\\.csv$",
-                    "description": "Alignments samplesheet (CSV) with the columns sample, library_id, platform, single_end, alignment and index. library_id is needed for every row.",
+                    "description": "Alignments samplesheet (CSV) with the columns sample, library_id, platform, single_end, alignment and index (the .bai, .csi or .crai file of the alignment). library_id is needed for every row. Rows with FASTQ files are skipped with a warning.",
                     "fa_icon": "fas fa-file-csv"
                 },
                 "alignments": {
