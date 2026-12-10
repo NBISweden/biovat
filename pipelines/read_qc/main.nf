@@ -43,13 +43,13 @@ workflow {
             // Every row is checked, including the ones this stage skips
             .map { sample -> sampleToRow(sample) }
             .filter { row -> row.meta.input_type == 'fastq' }
-            .map { row -> record(id: row.meta.id, meta: readGroupMeta(row.meta), reads: row.files) }
+            .map { row -> record(id: row.meta.sample, meta: readGroupMeta(row.meta), reads: row.files) }
     } else {
         reads = params.reads
     }
 
     fastqc = FASTQC(
-        reads.map { r -> record(id: r.id, meta: r.meta, reads: r.reads, fastqc_args: '--quiet', output_prefix: r.meta.read_group) }
+        reads.map { fastq -> record(id: fastq.id, meta: fastq.meta, reads: fastq.reads, fastqc_args: '--quiet', output_prefix: fastq.meta.read_group) }
     )
 
     multiqc_files = fastqc.flatMap { out -> out.zip }

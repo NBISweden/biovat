@@ -13,8 +13,8 @@ nextflow_function {
         when {
             function {
                 """
-                input[0] = [ [ meta: [ id:'A' ], files: [] ] ]
-                input[1] = [ [ id:'A', population:'red' ], [ id:'B', population:'red' ] ]
+                input[0] = [ [ meta: [ sample:'A' ], files: [] ] ]
+                input[1] = [ [ sample:'A', population:'red' ], [ sample:'B', population:'red' ] ]
                 input[2] = [ variant_calling: true ]
                 input[3] = [ sample_metadata: true, variant_caller: 'bcftools_multisample', multiallelic_caller: true ]
                 """
@@ -36,8 +36,8 @@ nextflow_function {
         when {
             function {
                 """
-                input[0] = [ [ meta: [ id:'A' ], files: [] ], [ meta: [ id:'B' ], files: [] ] ]
-                input[1] = [ [ id:'A', population:'red' ], [ id:'B' ] ]
+                input[0] = [ [ meta: [ sample:'A' ], files: [] ], [ meta: [ sample:'B' ], files: [] ] ]
+                input[1] = [ [ sample:'A', population:'red' ], [ sample:'B' ] ]
                 input[2] = [ variant_calling: true ]
                 input[3] = [ sample_metadata: true, variant_caller: 'bcftools_multisample', multiallelic_caller: true ]
                 """
@@ -58,8 +58,8 @@ nextflow_function {
         when {
             function {
                 """
-                input[0] = [ [ meta: [ id:'A' ], files: [] ], [ meta: [ id:'B' ], files: [] ] ]
-                input[1] = [ [ id:'A', population:'red' ], [ id:'B', population:'yellow' ] ]
+                input[0] = [ [ meta: [ sample:'A' ], files: [] ], [ meta: [ sample:'B' ], files: [] ] ]
+                input[1] = [ [ sample:'A', population:'red' ], [ sample:'B', population:'yellow' ] ]
                 input[2] = [ variant_calling: true ]
                 input[3] = [ sample_metadata: true, variant_caller: 'bcftools_multisample', multiallelic_caller: false ]
                 """
@@ -80,7 +80,7 @@ nextflow_function {
         when {
             function {
                 """
-                input[0] = [ [ meta: [ id:'A' ], files: [] ] ]
+                input[0] = [ [ meta: [ sample:'A' ], files: [] ] ]
                 input[1] = []
                 input[2] = [ variant_calling: true ]
                 input[3] = [ sample_metadata: false, variant_caller: 'bcftools_multisample' ]
@@ -99,8 +99,8 @@ nextflow_function {
         when {
             function {
                 """
-                input[0] = [ [ meta: [ id:'A' ], files: [] ], [ meta: [ id:'B' ], files: [] ] ]
-                input[1] = [ [ id:'A', population:'red' ], [ id:'B' ] ]
+                input[0] = [ [ meta: [ sample:'A' ], files: [] ], [ meta: [ sample:'B' ], files: [] ] ]
+                input[1] = [ [ sample:'A', population:'red' ], [ sample:'B' ] ]
                 input[2] = [ variant_calling: true ]
                 input[3] = [ sample_metadata: true, variant_caller: 'gatk' ]
                 """
@@ -122,7 +122,7 @@ nextflow_function {
         when {
             function {
                 """
-                input[0] = [ [ meta: [ id:'A', input_type:'fastq' ], files: [] ] ]
+                input[0] = [ [ meta: [ sample:'A', input_type:'fastq' ], files: [] ] ]
                 input[1] = [ align: false, mark_duplicates: true, variant_calling: true ]
                 """
             }
@@ -142,7 +142,7 @@ nextflow_function {
         when {
             function {
                 """
-                input[0] = [ [ meta: [ id:'A', input_type:'fastq' ], files: [] ], [ meta: [ id:'B', input_type:'bam_cram' ], files: [] ] ]
+                input[0] = [ [ meta: [ sample:'A', input_type:'fastq' ], files: [] ], [ meta: [ sample:'B', input_type:'bam_cram' ], files: [] ] ]
                 input[1] = [ align: false, mark_duplicates: true, variant_calling: true ]
                 """
             }

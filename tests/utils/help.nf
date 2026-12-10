@@ -24,7 +24,7 @@ def helpFlagsDiff(script, schema_json, parameter) {
     if ( help.exit != 0 ) {
         problems << "${script} --help exits with ${help.exit}".toString()
     }
-    def flags = (help.output =~ /(?<![\w-])--([a-zA-Z]\w*)(?![\w-])/).collect { m -> m[1] } as Set
+    def flags = (help.output =~ /(?<![\w-])--([a-zA-Z]\w*)(?![\w-])/).collect { match -> match[1] } as Set
     if ( flags.isEmpty() ) {
         problems << "${script} --help names no flag".toString()
     }

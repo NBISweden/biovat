@@ -59,12 +59,12 @@ workflow {
     checkQualimapCram(params.cram_format, params.align_qc, params.qualimap)
     alignments = channel.empty()
     if ( params.samplesheet ) {
-        alignments = params.samplesheet.toList().flatMap { rows -> alignmentRows(rows, true) }.map { s ->
-            checkSampleFields(s.sample, s.library_id, null, s.platform)
-            if ( params.level == 'library' && s.library_id == null ) {
-                stageError "Merging to library level needs a library_id for every row of the samplesheet (missing for sample '${s.sample}')"
+        alignments = params.samplesheet.toList().flatMap { rows -> alignmentRows(rows, true) }.map { row ->
+            checkSampleFields(row.sample, row.library_id, null, row.platform)
+            if ( params.level == 'library' && row.library_id == null ) {
+                stageError "Merging to library level needs a library_id for every row of the samplesheet (missing for sample '${row.sample}')"
             }
-            record(id: s.sample, meta: record(library: s.library_id, pl: s.platform) as Record, alignment: s.alignment, index: s.index, single_end: s.single_end)
+            record(id: row.sample, meta: record(library: row.library_id, pl: row.platform) as Record, alignment: row.alignment, index: row.index, single_end: row.single_end)
         }
     } else {
         alignments = params.alignments
@@ -88,20 +88,20 @@ workflow {
     grouped = alignments
         .map { aln ->
             // library is dropped (null) when merging libraries to sample level
-            def group_meta = record(
+            def group_key = record(
                 id        : aln.id,
                 library   : params.level == 'sample' ? null : aln.meta.library,
                 pl        : aln.meta.pl,
                 single_end: aln.single_end
             )
-            tuple(group_meta, aln)
+            tuple(group_key, aln)
         }
         .groupBy()
-        .map { group_meta, alns ->
+        .map { group_key, alns ->
             // groupBy order reflects non-deterministic arrival timing.
             // sort by filename so SAMTOOLS_MERGE always stages in the same subdirectories.
             // (samtools merge breaks position ties using input file order)
-            tuple(group_meta, alns.toSorted { a, b -> a.alignment.name <=> b.alignment.name })
+            tuple(group_key, alns.toSorted { a, b -> a.alignment.name <=> b.alignment.name })
         }
     // At sample level, a library with several alignment files means library merging was not done first: the full pipeline
     // merges libraries and marks duplicates per library before merging to sample
@@ -110,7 +110,7 @@ workflow {
             def unmerged = rows
                 .findAll { aln -> aln.meta.library != null }
                 .countBy { aln -> [ aln.id, aln.meta.library, aln.meta.pl ] }
-                .findAll { _key, n -> n > 1 }
+                .findAll { _key, count -> count > 1 }
                 .keySet()
                 .collect { key -> "${key[0]} (library ${key[1]})" }
                 .unique()
@@ -121,7 +121,7 @@ workflow {
     }
     // A warning when run on its own with a samplesheet. In the full pipeline, single-library data is normal, so it is an info line
     grouped.toList().subscribe { groups ->
-        if ( groups && groups.every { _group_meta, alns -> alns.size() == 1 } ) {
+        if ( groups && groups.every { _group_key, alns -> alns.size() == 1 } ) {
             def message = "Nothing to merge at level '${params.level}': every ${params.level} has a single alignment file."
             if ( params.samplesheet ) {
                 log.warn message
@@ -130,19 +130,19 @@ workflow {
             }
         }
     }
-    to_merge = grouped.filter { _group_meta, alns -> alns.size() > 1 }
+    to_merge = grouped.filter { _group_key, alns -> alns.size() > 1 }
     skipped  = grouped
-        .filter { _group_meta, alns -> alns.size() == 1 }
-        .map { group_meta, alns -> record(id: group_meta.id, meta: record(library: group_meta.library, pl: group_meta.pl), alignment: alns[0].alignment, index: alns[0].index, single_end: group_meta.single_end) }
+        .filter { _group_key, alns -> alns.size() == 1 }
+        .map { group_key, alns -> record(id: group_key.id, meta: record(library: group_key.library, pl: group_key.pl), alignment: alns[0].alignment, index: alns[0].index, single_end: group_key.single_end) }
 
     // Merge alignments
     merged = SAMTOOLS_MERGE(
         to_merge
             .combine(reference)
-            .map { group_meta, alns, ref ->
+            .map { group_key, alns, ref ->
                 record(
-                    id                 : group_meta.id,
-                    meta               : record(library: group_meta.library, pl: group_meta.pl),
+                    id                 : group_key.id,
+                    meta               : record(library: group_key.library, pl: group_key.pl),
                     input_files        : alns.collect { aln -> aln.alignment }.toList(),
                     index_files        : alns.collect { aln -> aln.index }.toList(),
                     // The reference is needed to read CRAM input and to write CRAM output
@@ -152,17 +152,17 @@ workflow {
                     index_format       : params.cram_format ? 'crai' : 'csi',
                     samtools_merge_args: null,
                     output_prefix      : params.level == 'sample'
-                        ? "${group_meta.id}_${group_meta.pl}"
-                        : "${group_meta.id}_${group_meta.library}_${group_meta.pl}"
+                        ? "${group_key.id}_${group_key.pl}"
+                        : "${group_key.id}_${group_key.library}_${group_key.pl}"
                 )
             }
     )
 
     // Merged alignments with their indexes, for alignment QC and publishing.
     // The merged alignment gets its single_end back from its group, which holds alignments of one layout
-    groups = grouped.map { group_meta, _alns -> record(id: group_meta.id, meta: record(library: group_meta.library, pl: group_meta.pl), single_end: group_meta.single_end) }
+    groups = grouped.map { group_key, _alns -> record(id: group_key.id, meta: record(library: group_key.library, pl: group_key.pl), single_end: group_key.single_end) }
     merged_alignments = attachSingleEnd(merged, groups)
-        .map { j -> record(id: j.out.id, meta: j.out.meta, alignment: j.out.cram ?: j.out.bam, index: j.out.index, single_end: j.single_end) }
+        .map { joined -> record(id: joined.out.id, meta: joined.out.meta, alignment: joined.out.cram ?: joined.out.bam, index: joined.out.index, single_end: joined.single_end) }
 
     // MERGE:ALIGNMENT_QC — only for alignments that were actually merged; a skipped singleton is
     // byte-identical to the pre-merge alignment already QC'd upstream

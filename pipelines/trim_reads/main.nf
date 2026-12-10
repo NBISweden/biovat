@@ -48,25 +48,25 @@ workflow {
             // Every row is checked, including the ones this stage skips
             .map { sample -> sampleToRow(sample) }
             .filter { row -> row.meta.input_type == 'fastq' }
-            .map { row -> record(id: row.meta.id, meta: readGroupMeta(row.meta), reads: row.files, single_end: row.meta.single_end) }
+            .map { row -> record(id: row.meta.sample, meta: readGroupMeta(row.meta), reads: row.files, single_end: row.meta.single_end) }
     } else {
         reads = params.reads
     }
 
     // Run fastp for read trimming
     fastp = FASTP(
-        reads.map { r ->
+        reads.map { fastq ->
             record(
-                id                  : r.id,
-                meta                : r.meta,
-                single_end          : r.single_end,
-                reads               : r.reads,
+                id                  : fastq.id,
+                meta                : fastq.meta,
+                single_end          : fastq.single_end,
+                reads               : fastq.reads,
                 adapter_fasta       : params.adapter_fasta,
                 discard_trimmed_pass: false,                      // Never discard reads that pass trimming thresholds, so fastp can still be used for the report only
                 save_trimmed_fail   : params.save_trimmed_fail,   // Whether to save files that failed to pass trimming thresholds ending in *.fail.fastq.gz
                 save_merged         : params.save_merged,         // Whether to save all merged reads to a file ending in *.merged.fastq.gz
                 fastp_args          : null,
-                output_prefix       : r.meta.read_group
+                output_prefix       : fastq.meta.read_group
             )
         }
     )
@@ -92,7 +92,7 @@ workflow {
     publish:
     fastp         = fastp                                                                                                     // record(id, meta, reads, json, html, log, reads_fail, reads_merged)
     trimmed_reads = attachSingleEnd(fastp, reads)
-        .map { j -> record(id: j.out.id, meta: j.out.meta, reads: j.out.reads.toSorted { a, b -> a.name <=> b.name }, single_end: j.single_end) } // record(id, meta, reads, single_end)
+        .map { joined -> record(id: joined.out.id, meta: joined.out.meta, reads: joined.out.reads.toSorted { a, b -> a.name <=> b.name }, single_end: joined.single_end) } // record(id, meta, reads, single_end)
     multiqc_files = multiqc_files
     multiqc       = multiqc
     versions      = versions
