@@ -12,12 +12,13 @@ authors     = [
     "Per Unneberg <per.unneberg@nbis.se>",
     "Lucile Soler <lucile.soler@nbis.se>"
 ]
-channels    = ["conda-forge", "bioconda"]
-platforms   = ["linux-64", "osx-64", "osx-arm64"]
+channels      = ["conda-forge", "bioconda"]
+platforms     = ["linux-64", "osx-64", "osx-arm64"]
+requires-pixi = ">=0.86"
 
 [dependencies]
-nextflow    = ">=26.4.6,<27"
-nf-core     = ">=4.0.3,<5"
+nextflow    = ">=26.10.6,<27"
+nf-core     = ">=4.2.2,<5"
 nf-test     = ">=0.9.5,<0.10"
 gh          = ">=2.97.0,<3"
 
@@ -77,10 +78,6 @@ description = "Run the nf-core pipeline linter"
 cmd         = "prek run --all-files --show-diff-on-failure --color=always"
 description = "Run prek on all files"
 
-[tasks.schema-build]
-cmd         = "nf-core pipelines schema build"
-description = "Build the pipeline schema"
-
 [tasks.default-nf-test]
 cmd         = "nf-test test tests/default.nf.test --profile +docker"
 description = "Run the default nf-test profile with Docker"
@@ -90,8 +87,8 @@ cmd         = "nf-test test subworkflows/local --profile +docker"
 description = "Run the local subworkflow and function nf-tests with Docker"
 
 [tasks.module-tests]
-cmd               = "nf-test test --filter process --profile +docker --verbose"
-description       = "Run the module nf-test profile with Docker"
+cmd         = "nf-test test --filter process --profile +docker --verbose"
+description = "Run the module nf-test profile with Docker"
 
 [target.osx-arm64.tasks.default-nf-test]
 cmd         = "nf-test test tests/default.nf.test --profile +docker,arm64"
@@ -102,5 +99,49 @@ cmd         = "nf-test test subworkflows/local --profile +docker,arm64"
 description = "Run the local subworkflow and function nf-tests with Docker (arm64)"
 
 [target.osx-arm64.tasks.module-tests]
-cmd               = "nf-test test --filter process --profile +docker,arm64 --verbose"
-description       = "Run the module nf-test profile with Docker"
+cmd         = "nf-test test --filter process --profile +docker,arm64 --verbose"
+description = "Run the module nf-test profile with Docker"
+
+# Stage only test commands: each stage pipeline on its own
+
+[tasks.stage-alignment-qc]
+cmd         = "nextflow run pipelines/alignment_qc -profile docker,test --samplesheet tests/data/monkeyflower/stage_samplesheets/alignments.csv --fasta tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta --level sample -output-dir results/stage_alignment_qc -output-format none"
+description = "Run alignment_qc on its own on the example alignments"
+
+[tasks.stage-merge-library]
+cmd         = "nextflow run pipelines/merge -profile docker,test --samplesheet tests/data/monkeyflower/stage_samplesheets/alignments_merge.csv --fasta tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta -output-dir results/stage_merge_library -output-format none"
+description = "Run merge on its own on the example alignments with the default level (library)"
+
+[tasks.stage-merge-sample]
+cmd         = "nextflow run pipelines/merge -profile docker,test --samplesheet tests/data/monkeyflower/stage_samplesheets/alignments_merge.csv --fasta tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta --level sample -output-dir results/stage_merge_sample -output-format none"
+description = "Run merge on its own on the example alignments with --level sample"
+
+[tasks.stage-mark-duplicates]
+cmd         = "nextflow run pipelines/mark_duplicates -profile docker,test --samplesheet tests/data/monkeyflower/stage_samplesheets/alignments.csv --fasta tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta -output-dir results/stage_mark_duplicates -output-format none"
+description = "Run mark_duplicates on its own on the example alignments"
+
+[tasks.stage-call-variants]
+cmd         = "nextflow run pipelines/call_variants -profile docker,test --samplesheet tests/data/monkeyflower/stage_samplesheets/alignments.csv --sample_metadata tests/data/monkeyflower/sample_metadata.csv --group_samples --fasta tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta --fai tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta.fai -output-dir results/stage_call_variants -output-format none"
+description = "Run call_variants on its own on the example alignments"
+
+# OSX stage only test commands
+
+[target.osx-arm64.tasks.stage-alignment-qc]
+cmd         = "nextflow run pipelines/alignment_qc -profile docker,arm64,test --samplesheet tests/data/monkeyflower/stage_samplesheets/alignments.csv --fasta tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta --level sample -output-dir results/stage_alignment_qc -output-format none"
+description = "Run alignment_qc on its own on the example alignments (arm64)"
+
+[target.osx-arm64.tasks.stage-merge-library]
+cmd         = "nextflow run pipelines/merge -profile docker,arm64,test --samplesheet tests/data/monkeyflower/stage_samplesheets/alignments_merge.csv --fasta tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta -output-dir results/stage_merge_library -output-format none"
+description = "Run merge on its own on the example alignments with the default level (library) (arm64)"
+
+[target.osx-arm64.tasks.stage-merge-sample]
+cmd         = "nextflow run pipelines/merge -profile docker,arm64,test --samplesheet tests/data/monkeyflower/stage_samplesheets/alignments_merge.csv --fasta tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta --level sample -output-dir results/stage_merge_sample -output-format none"
+description = "Run merge on its own on the example alignments with --level sample (arm64)"
+
+[target.osx-arm64.tasks.stage-mark-duplicates]
+cmd         = "nextflow run pipelines/mark_duplicates -profile docker,arm64,test --samplesheet tests/data/monkeyflower/stage_samplesheets/alignments.csv --fasta tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta -output-dir results/stage_mark_duplicates -output-format none"
+description = "Run mark_duplicates on its own on the example alignments (arm64)"
+
+[target.osx-arm64.tasks.stage-call-variants]
+cmd         = "nextflow run pipelines/call_variants -profile docker,arm64,test --samplesheet tests/data/monkeyflower/stage_samplesheets/alignments.csv --sample_metadata tests/data/monkeyflower/sample_metadata.csv --group_samples --fasta tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta --fai tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta.fai -output-dir results/stage_call_variants -output-format none"
+description = "Run call_variants on its own on the example alignments (arm64)"

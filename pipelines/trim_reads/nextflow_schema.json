@@ -1,0 +1,124 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://raw.githubusercontent.com/NBISweden/biovat/main/pipelines/trim_reads/nextflow_schema.json",
+    "title": "BioVAT trim_reads pipeline parameters",
+    "description": "Read trimming with fastp",
+    "type": "object",
+    "$defs": {
+        "input_options": {
+            "title": "Input options",
+            "type": "object",
+            "fa_icon": "fas fa-terminal",
+            "description": "Define where the pipeline should find input data.",
+            "properties": {
+                "samplesheet": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "description": "BioVAT samplesheet (CSV), the same file as for the main pipeline. Columns: sample, library_id, flowcell_id, lane, platform, fastq_1, fastq_2, alignment, index (optional) and single_end. Rows with an alignment instead of fastq files are skipped.",
+                    "fa_icon": "fas fa-file-csv"
+                },
+                "reads": {
+                    "type": "string",
+                    "format": "file-path",
+                    "description": "Alternative to --samplesheet, for YAML or JSON files and for calling pipelines. One entry per read group, with id (sample name), single_end, meta (a map with at least read_group) and reads (a list of fastq files, in order). Give either --samplesheet or --reads.",
+                    "fa_icon": "fas fa-file"
+                },
+                "adapter_fasta": {
+                    "type": "string",
+                    "description": "Path to FASTA file containing adapter sequences.",
+                    "fa_icon": "fas fa-file"
+                }
+            }
+        },
+        "trimming_options": {
+            "title": "Read trimming options",
+            "type": "object",
+            "fa_icon": "fas fa-cut",
+            "description": "Options for fastp.",
+            "properties": {
+                "enable_save_trimmed_fail": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Save files that failed to pass trimming thresholds ending in *.fail.fastq.gz.",
+                    "fa_icon": "fas fa-save"
+                },
+                "enable_save_merged": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Save all merged reads to a file ending in *.merged.fastq.gz.",
+                    "fa_icon": "fas fa-save"
+                }
+            }
+        },
+        "multiqc_options": {
+            "title": "MultiQC options",
+            "type": "object",
+            "fa_icon": "fas fa-chart-bar",
+            "description": "MultiQC report of this stage.",
+            "properties": {
+                "enable_stage_multiqc": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Run MultiQC on the files of this stage. A calling pipeline that runs MultiQC on the files of all its stages sets it to false; the files are emitted either way.",
+                    "fa_icon": "fas fa-chart-bar"
+                },
+                "multiqc_config": {
+                    "type": "string",
+                    "format": "file-path",
+                    "description": "Custom config file to supply to MultiQC.",
+                    "fa_icon": "fas fa-cog"
+                },
+                "multiqc_title": {
+                    "type": "string",
+                    "description": "MultiQC report title. Printed as page header, used for the filename if not otherwise specified.",
+                    "fa_icon": "fas fa-heading"
+                },
+                "multiqc_logo": {
+                    "type": "string",
+                    "format": "file-path",
+                    "description": "Custom logo file to supply to MultiQC.",
+                    "fa_icon": "fas fa-image"
+                },
+                "multiqc_methods_description": {
+                    "type": "string",
+                    "format": "file-path",
+                    "description": "Custom MultiQC yaml file containing HTML including a methods description.",
+                    "fa_icon": "fas fa-file-alt"
+                }
+            }
+        },
+        "generic_options": {
+            "title": "Generic options",
+            "type": "object",
+            "fa_icon": "fas fa-file-import",
+            "description": "Less common options for the pipeline, typically set in a config file.",
+            "properties": {
+                "help": {
+                    "type": ["boolean", "string"],
+                    "description": "Display the help message.",
+                    "fa_icon": "fas fa-question-circle"
+                },
+                "help_full": {
+                    "type": "boolean",
+                    "description": "Display the full help message, with nested parameters.",
+                    "fa_icon": "fas fa-question-circle"
+                }
+            }
+        }
+    },
+    "allOf": [
+        {
+            "$ref": "#/$defs/input_options"
+        },
+        {
+            "$ref": "#/$defs/trimming_options"
+        },
+        {
+            "$ref": "#/$defs/multiqc_options"
+        },
+        {
+            "$ref": "#/$defs/generic_options"
+        }
+    ]
+}
