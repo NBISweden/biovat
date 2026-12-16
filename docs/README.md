@@ -6,14 +6,14 @@ Welcome to the BioVAT documentation!
 
 - [Quickstart](usage.md)
   - A short overview of the steps to run BioVAT, with links to the detailed pages.
-- [Get BioVAT](01-get-biovat.md)
+- [Get BioVAT](get-biovat.md)
   - Software requirements, and how to get, update and pin a version of the pipeline.
 - Configure BioVAT
-  - [Provide input data](02-configure-biovat/input-data.md)
+  - [Provide input data](configure-biovat/input-data.md)
     - The samplesheet, the sample metadata sheet and the reference genome.
-  - [Configure parameters](02-configure-biovat/parameters.md)
+  - [Configure parameters](configure-biovat/parameters.md)
     - The parameter file and the stage- and tool-specific parameters.
-- [Run BioVAT](03-run-biovat.md)
+- [Run BioVAT](run-biovat.md)
   - How to run the full pipeline or a single stage, the core Nextflow arguments and custom configuration.
 - [Output](output.md)
   - An overview of the different results produced by the pipeline and how to interpret them.

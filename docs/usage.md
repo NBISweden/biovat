@@ -4,7 +4,7 @@ This page gives a short overview of how to run BioVAT. Each step links to the pa
 
 ## 1. Install the requirements
 
-BioVAT requires Nextflow 26.10.0 or later. We highly recommend Docker or Apptainer/Singularity containers for full reproducibility; Conda is also supported. See [Requirements](01-get-biovat.md#requirements).
+BioVAT requires Nextflow 26.10.0 or later. We highly recommend Docker or Apptainer/Singularity containers for full reproducibility; Conda is also supported. See [Requirements](get-biovat.md#requirements).
 
 ## 2. Test your setup
 
@@ -14,7 +14,7 @@ The `test` profile includes the test data, so it needs no other parameters:
 nextflow run NBISweden/biovat -profile test,docker
 ```
 
-Replace `docker` with the profile of your container engine or Conda; see [`-profile`](03-run-biovat.md#-profile).
+Replace `docker` with the profile of your container engine or Conda; see [`-profile`](run-biovat.md#-profile).
 
 ## 3. Prepare a samplesheet
 
@@ -26,11 +26,11 @@ S1,1,AEG588A1,2,ILLUMINA,/data/AEG588A1_S1_L002_R1_001.fastq.gz,/data/AEG588A1_S
 S7,1,AEG588A7,2,ILLUMINA,,,/data/AEG588A7_S7_L002.cram,false
 ```
 
-See [Samplesheet input](02-configure-biovat/input-data.md#samplesheet-input) for all columns and rules. Optionally, group samples into populations for variant calling with a [sample metadata](02-configure-biovat/input-data.md#sample-metadata) sheet.
+See [Samplesheet input](configure-biovat/input-data.md#samplesheet-input) for all columns and rules. Optionally, group samples into populations for variant calling with a [sample metadata](configure-biovat/input-data.md#sample-metadata) sheet.
 
 ## 4. Create a parameter file
 
-Copy the example parameter file [`assets/nf-params.yml`](../assets/nf-params.yml) and set at least `input` (your samplesheet), `fasta` (the reference genome) and `outdir`. Then choose the pipeline stages and set the tool parameters. See [Configure parameters](02-configure-biovat/parameters.md). To list all parameters and their defaults, run:
+Copy the example parameter file [`assets/nf-params.yml`](../assets/nf-params.yml) and set at least `input` (your samplesheet), `fasta` (the reference genome) and `outdir`. Then choose the pipeline stages and set the tool parameters. See [Configure parameters](configure-biovat/parameters.md). To list all parameters and their defaults, run:
 
 ```bash
 nextflow main.nf --help
@@ -44,7 +44,7 @@ Run BioVAT with your parameter file, a profile and a pipeline version:
 nextflow run NBISweden/biovat -params-file my-params.yml -profile docker -r 0.0.1
 ```
 
-Provide parameters with `-params-file` or on the command line, not with `-c`. See [Running the pipeline](03-run-biovat.md#running-the-pipeline), [Reproducibility](03-run-biovat.md#reproducibility) and [Custom configuration](03-run-biovat.md#custom-configuration). To run a single stage, see [Running a stage on its own](03-run-biovat.md#running-a-stage-on-its-own). To restart a run from where it stopped, add [`-resume`](03-run-biovat.md#-resume).
+Provide parameters with `-params-file` or on the command line, not with `-c`. See [Running the pipeline](run-biovat.md#running-the-pipeline), [Reproducibility](run-biovat.md#reproducibility) and [Custom configuration](run-biovat.md#custom-configuration). To run a single stage, see [Running a stage on its own](run-biovat.md#running-a-stage-on-its-own). To restart a run from where it stopped, add [`-resume`](run-biovat.md#-resume).
 
 ## 6. Look at the results
 

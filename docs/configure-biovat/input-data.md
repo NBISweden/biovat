@@ -2,7 +2,7 @@
 
 ## Samplesheet input
 
-You will need to create a samplesheet with information about the samples you would like to analyse before running the pipeline. Add it to the parameter file to specify its location (an [example parameter file](../assets/nf-params.yml) has been provided with the pipeline) or use this parameter.
+You will need to create a samplesheet with information about the samples you would like to analyse before running the pipeline. Add it to the parameter file to specify its location (an [example parameter file](../../assets/nf-params.yml) has been provided with the pipeline) or use this parameter.
 
 ```bash
 --input '[path to samplesheet file]'
@@ -54,7 +54,7 @@ S7,1,AEG588A7,2,ILLUMINA,,,/data/AEG588A7_S7_L002.cram,false
 | `index`       | Optional, with `alignment` only: the `.bai`, `.csi` or `.crai` index. BioVAT does not need it; the stage pipelines that start from alignments read it                                  |
 | `single_end`  | Required only when `alignment` is set: `true` for single-end data, `false` for paired-end. Not required for `fastq_1`/`fastq_2` rows - it's inferred from whether `fastq_2` is present |
 
-An [example samplesheet](../assets/samplesheet.csv) has been provided with the pipeline.
+An [example samplesheet](../../assets/samplesheet.csv) has been provided with the pipeline.
 
 ### Sample metadata
 
@@ -72,7 +72,7 @@ S3,popB
 | `sample`     | Sample identifier, matching the `sample` column of `--input`. Each sample may appear only once |
 | `population` | Population identifier for grouping of samples. Required for every sample when used             |
 
-Providing `--sample_metadata` groups the samples by population in variant calling, which assumes Hardy-Weinberg equilibrium within but not across populations, and so requires a `population` for every sample in `--input`. It is used only by `--variant_caller bcftools_multisample` with `--enable_multiallelic_caller` (the default); the older consensus caller does not support population grouping. With any other caller (e.g., `gatk`) it is ignored with a warning, and it is also ignored when `--enable_variant_calling` is off. Samples listed in `--sample_metadata` but not in `--input` are ignored with a warning. An [example sample metadata sheet](../assets/sample_metadata.csv) has been provided with the pipeline.
+Providing `--sample_metadata` groups the samples by population in variant calling, which assumes Hardy-Weinberg equilibrium within but not across populations, and so requires a `population` for every sample in `--input`. It is used only by `--variant_caller bcftools_multisample` with `--enable_multiallelic_caller` (the default); the older consensus caller does not support population grouping. With any other caller (e.g., `gatk`) it is ignored with a warning, and it is also ignored when `--enable_variant_calling` is off. Samples listed in `--sample_metadata` but not in `--input` are ignored with a warning. An [example sample metadata sheet](../../assets/sample_metadata.csv) has been provided with the pipeline.
 
 ## Reference genome
 
