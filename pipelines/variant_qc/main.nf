@@ -5,7 +5,7 @@ nextflow.enable.types = true
 //
 
 include { BCFTOOLS_STATS                    } from '../../modules/nf-core/bcftools/stats/main'
-include { VCFTOOLS as VCFTOOLS_SUMMARY      } from '../../modules/nf-core/vcftools/main'
+include { VCFTOOLS as VCFTOOLS_TSTV_SUMMARY } from '../../modules/nf-core/vcftools/main'
 include { VCFTOOLS as VCFTOOLS_TSTV_COUNT   } from '../../modules/nf-core/vcftools/main'
 include { VCFTOOLS as VCFTOOLS_TSTV_QUAL    } from '../../modules/nf-core/vcftools/main'
 include { VCFTOOLS as VCFTOOLS_RELATEDNESS2 } from '../../modules/nf-core/vcftools/main'
@@ -91,8 +91,8 @@ workflow {
     vcftools_tstv_qual = VCFTOOLS_TSTV_QUAL(
         vcftools_calls.map { call -> vcftoolsInput(call, params.level, '--TsTv-by-qual') }
     )
-    vcftools_filter_summary = VCFTOOLS_SUMMARY(
-        vcftools_calls.map { call -> vcftoolsInput(call, params.level, '--FILTER-summary') }
+    vcftools_tstv_summary   = VCFTOOLS_TSTV_SUMMARY(
+        vcftools_calls.map { call -> vcftoolsInput(call, params.level, '--TsTv-summary') }
     )
     vcftools_relatedness2 = VCFTOOLS_RELATEDNESS2(
         vcftools_calls.map { call -> vcftoolsInput(call, params.level, '--relatedness2') }
@@ -101,7 +101,7 @@ workflow {
     multiqc_files = bcftools_stats.map { out -> out.stats }
         .mix(vcftools_tstv_counts.map { out -> out.tstv_count })
         .mix(vcftools_tstv_qual.map { out -> out.tstv_qual })
-        .mix(vcftools_filter_summary.map { out -> out.filter_summary })
+        .mix(vcftools_tstv_summary.map { out -> out.tstv_summary })
         .mix(vcftools_relatedness2.map { out -> out.relatedness2 })
 
     // MultiQC and software versions of this stage
@@ -124,7 +124,7 @@ workflow {
     bcftools_stats          = bcftools_stats.map { out -> record(meta: out.meta, stats: out.stats) }
     vcftools_tstv_counts    = vcftools_tstv_counts.map { out -> record(meta: out.meta, tstv_count: out.tstv_count) }
     vcftools_tstv_qual      = vcftools_tstv_qual.map { out -> record(meta: out.meta, tstv_qual: out.tstv_qual) }
-    vcftools_filter_summary = vcftools_filter_summary.map { out -> record(meta: out.meta, filter_summary: out.filter_summary) }
+    vcftools_tstv_summary   = vcftools_tstv_summary.map { out -> record(meta: out.meta, tstv_summary: out.tstv_summary) }
     vcftools_relatedness2   = vcftools_relatedness2.map { out -> record(meta: out.meta, relatedness2: out.relatedness2) }
     multiqc_files           = multiqc_files
     multiqc                 = multiqc
@@ -136,7 +136,7 @@ output {
     bcftools_stats         : Channel<Record> { path 'bcftools_stats' }
     vcftools_tstv_counts   : Channel<Record> { path 'vcftools' }
     vcftools_tstv_qual     : Channel<Record> { path 'vcftools' }
-    vcftools_filter_summary: Channel<Record> { path 'vcftools' }
+    vcftools_tstv_summary  : Channel<Record> { path 'vcftools' }
     vcftools_relatedness2  : Channel<Record> { path 'vcftools' }
     multiqc_files          : Channel<Path> {
         path 'multiqc_files'

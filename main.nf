@@ -419,7 +419,7 @@ workflow {
     bcftools_stats          = channel.empty()
     vcftools_tstv_counts    = channel.empty()
     vcftools_tstv_qual      = channel.empty()
-    vcftools_filter_summary = channel.empty()
+    vcftools_tstv_summary   = channel.empty()
     vcftools_relatedness2   = channel.empty()
     if ( enable.variant_calling ) {
         call_variants = CALL_VARIANTS(
@@ -451,7 +451,7 @@ workflow {
         bcftools_stats          = call_variants.bcftools_stats
         vcftools_tstv_counts    = call_variants.vcftools_tstv_counts
         vcftools_tstv_qual      = call_variants.vcftools_tstv_qual
-        vcftools_filter_summary = call_variants.vcftools_filter_summary
+        vcftools_tstv_summary   = call_variants.vcftools_tstv_summary
         vcftools_relatedness2   = call_variants.vcftools_relatedness2
     }
 
@@ -497,7 +497,7 @@ workflow {
     outputs_call_variants_bcftools_stats          = bcftools_stats
     outputs_call_variants_vcftools_tstv_counts    = vcftools_tstv_counts
     outputs_call_variants_vcftools_tstv_qual      = vcftools_tstv_qual
-    outputs_call_variants_vcftools_filter_summary = vcftools_filter_summary
+    outputs_call_variants_vcftools_tstv_summary   = vcftools_tstv_summary
     outputs_call_variants_vcftools_relatedness2   = vcftools_relatedness2
     outputs_multiqc                               = multiqc.multiqc
     outputs_versions                              = multiqc.versions

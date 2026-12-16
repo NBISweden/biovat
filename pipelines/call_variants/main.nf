@@ -361,7 +361,7 @@ workflow {
     bcftools_stats          = channel.empty()
     vcftools_tstv_counts    = channel.empty()
     vcftools_tstv_qual      = channel.empty()
-    vcftools_filter_summary = channel.empty()
+    vcftools_tstv_summary   = channel.empty()
     vcftools_relatedness2   = channel.empty()
     qc_multiqc_files        = channel.empty()
     if ( params.enable_variant_qc ) {
@@ -375,7 +375,7 @@ workflow {
         bcftools_stats          = variant_qc.bcftools_stats
         vcftools_tstv_counts    = variant_qc.vcftools_tstv_counts
         vcftools_tstv_qual      = variant_qc.vcftools_tstv_qual
-        vcftools_filter_summary = variant_qc.vcftools_filter_summary
+        vcftools_tstv_summary   = variant_qc.vcftools_tstv_summary
         vcftools_relatedness2   = variant_qc.vcftools_relatedness2
         qc_multiqc_files        = variant_qc.multiqc_files
     }
@@ -405,7 +405,7 @@ workflow {
     bcftools_stats          = bcftools_stats
     vcftools_tstv_counts    = vcftools_tstv_counts
     vcftools_tstv_qual      = vcftools_tstv_qual
-    vcftools_filter_summary = vcftools_filter_summary
+    vcftools_tstv_summary   = vcftools_tstv_summary
     vcftools_relatedness2   = vcftools_relatedness2
     multiqc_files           = multiqc_files
     multiqc               = multiqc
@@ -426,7 +426,7 @@ output {
     bcftools_stats         : Channel<Record> { path 'bcftools_stats' }
     vcftools_tstv_counts   : Channel<Record> { path 'vcftools' }
     vcftools_tstv_qual     : Channel<Record> { path 'vcftools' }
-    vcftools_filter_summary: Channel<Record> { path 'vcftools' }
+    vcftools_tstv_summary  : Channel<Record> { path 'vcftools' }
     vcftools_relatedness2  : Channel<Record> { path 'vcftools' }
     multiqc_files          : Channel<Path> {
         path 'multiqc_files'
