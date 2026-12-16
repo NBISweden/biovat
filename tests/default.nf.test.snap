@@ -595,10 +595,10 @@
                 "07_variant_calls/qc/bcftools_stats",
                 "07_variant_calls/qc/bcftools_stats/Diplacus_puniceus_red_yellow.ILLUMINA.bcftools_multisample.bcftools_stats.txt",
                 "07_variant_calls/qc/vcftools",
-                "07_variant_calls/qc/vcftools/Diplacus_puniceus_red_yellow.bcftools_multisample.TsTv.count",
-                "07_variant_calls/qc/vcftools/Diplacus_puniceus_red_yellow.bcftools_multisample.TsTv.qual",
-                "07_variant_calls/qc/vcftools/Diplacus_puniceus_red_yellow.bcftools_multisample.TsTv.summary",
-                "07_variant_calls/qc/vcftools/Diplacus_puniceus_red_yellow.bcftools_multisample.relatedness2",
+                "07_variant_calls/qc/vcftools/Diplacus_puniceus_red_yellow.ILLUMINA.bcftools_multisample.TsTv.count",
+                "07_variant_calls/qc/vcftools/Diplacus_puniceus_red_yellow.ILLUMINA.bcftools_multisample.TsTv.qual",
+                "07_variant_calls/qc/vcftools/Diplacus_puniceus_red_yellow.ILLUMINA.bcftools_multisample.TsTv.summary",
+                "07_variant_calls/qc/vcftools/Diplacus_puniceus_red_yellow.ILLUMINA.bcftools_multisample.relatedness2",
                 "multiqc",
                 "multiqc/multiqc_data",
                 "multiqc/multiqc_data/bcftools-stats-subtypes.txt",
@@ -1230,8 +1230,8 @@
                 "samtools-flagstat-table.txt:md5,082b4f1fef820a0d837c755e02bffd94",
                 "samtools-markdup-fraction.txt:md5,61ce48290f14aab58ad66212d802e95a",
                 "samtools-markdup-table.txt:md5,710f76528492ae8e9734e1d7f5d98440",
-                "vcftools_tstv_summary.txt:md5,14346df77277ac61d4cdde29b84299a0",
-                "vcftools_tstv_summary_vcftools_tstv_summary.txt:md5,b743b7546a50f802beb3fb4c60b61c76"
+                "vcftools_tstv_summary.txt:md5,1ed4854fa36055030c5d7a35fc3987a4",
+                "vcftools_tstv_summary_vcftools_tstv_summary.txt:md5,26defeb1c2036f2bacf2277cfcf9b7c6"
             ],
             [
                 "03_read_alignment/PUN-R-ELF.1.SRR9309791.1.bam:218385b0a8aab22af01d3bad1ca60367",
@@ -1259,10 +1259,10 @@
                 "07_variant_calls/Diplacus_puniceus_red_yellow.ILLUMINA.bcftools_multisample.vcf.gz:595340ad8ab1034adf11cd022d38ec84"
             ]
         ],
-        "timestamp": "2026-10-19T16:59:40.100577",
+        "timestamp": "2026-12-16T16:40:57.953742",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "26.04.6"
+            "nextflow": "26.10.6"
         }
     }
 }
