@@ -21,4 +21,3 @@ Welcome to the BioVAT documentation!
   - Describes the recommended way to contribute to BioVAT.
   - [Migration to typed records and pipeline composition](migration-typed-records.md)
     - What changed when the processes and stages were converted to records and stage pipelines, and how to chain BioVAT with another pipeline.
-
