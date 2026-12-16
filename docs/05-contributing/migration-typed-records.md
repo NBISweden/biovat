@@ -1,7 +1,3 @@
----
-title: Migration to typed records and pipeline composition
----
-
 # Migration to static types, records and pipeline composition
 
 This page describes the change from tuple-based processes and subworkflows to statically typed records, and from one monolithic workflow to stage pipelines that can run on their own and be composed with other pipelines. It is written for contributors who know the code from before this change.

@@ -1,12 +1,6 @@
----
-title: Contributing
-markdownPlugin: checklist
----
+# BioVAT contributing guidelines
 
-# `BioVAT`: Contributing guidelines
-
-Hi there!
-Thanks for taking an interest in improving BioVAT.
+Thanks for taking an interest in improving BioVAT!
 
 This page describes the recommended way to contribute to BioVAT, based on general recommendations for nf-core pipelines, including:
 

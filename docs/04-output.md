@@ -1,4 +1,4 @@
-# BioVAT: Output
+# BioVAT output
 
 ## Introduction
 
