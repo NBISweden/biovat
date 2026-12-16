@@ -135,7 +135,7 @@ stageAs file("${moduleDir}/bin/split_genome_chunks.py"), '*'
 ...
 script:
 """
-./split_genome_chunks.py --input ${fai} ${chunk_size_cmd} ${min_length_cmd} ${task.ext.args}
+    python3 split_genome_chunks.py --input ${fai} ${chunk_size_cmd} ${min_length_cmd} ${task.ext.args}
 """
 ```
 
@@ -156,9 +156,9 @@ Notes for each module:
 | Reads                     | `record(meta, reads)` with `reads: List<Path>`                                                                           |
 | BAM/CRAM input            | `record(meta, bam_cram)`                                                                                                 |
 | Alignment                 | `record(meta, alignment, index)`                                                                                         |
-| Reference                 | The `fasta` and `fai` params of the stages, each a `Value<Path>?`. `fai` is only needed for Riker and CRAM               |
+| Reference                 | The `fasta`, `fai` and `dict` params of the stages, each a `Value<Path>?`. `fai` is only needed for Riker, CRAM and variant calling. `dict` is only needed for variant calling with GATK.              |
 | `enable` (in `main.nf`)   | `record(raw_read_qc, trim, align, align_qc, mark_duplicates, variant_calling, variant_qc, cram_format, riker, qualimap)` |
-| `requires` (in `main.nf`) | `record(merge_to_library, merge_to_sample, fai)`                                                                         |
+| `requires` (in `main.nf`) | `record(merge_to_library, merge_to_sample, group_samples, dict, fai)`                                                                         |
 
 `meta` is a record. Its keys are `library`, `flowcell`, `lane`, `pl`, `read_group`, `platform_unit` and `input_type`. The merge stage builds a new `meta` with only `library` and `pl`. At sample level `library` is `null`.
 
