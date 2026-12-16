@@ -2,8 +2,6 @@
 
 Welcome to the BioVAT documentation!
 
-
-
 - [Quickstart](usage.md)
   - A short overview of the steps to run BioVAT, with links to the detailed pages.
 - [Get BioVAT](get-biovat.md)

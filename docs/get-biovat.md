@@ -8,7 +8,6 @@ We highly recommend the use of Docker or Apptainer/Singularity containers for fu
 
 Some of the software implemented in BioVAT can utilize GPUs but the pipeline can also be run entirely on CPUs. See [Configure compute resources](configure-biovat/compute-resources.md) for the container, institutional and GPU profiles.
 
-
 ### Get and update the pipeline
 
 Move to the BioVAT Github repository and clone it to your system as follows:
