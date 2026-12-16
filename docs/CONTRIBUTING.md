@@ -19,7 +19,7 @@ To contribute code to the pipeline:
 - [ ] To fix major bugs, name your branch `patch` and follow the [patch release](#patch-release) process.
 - [ ] [Lint](#lint-tests) your code with [nf-core/tools](https://github.com/nf-core/tools).
 - [ ] Run and/or update tests. See [Testing](#testing) for more information.
-- [ ] Update relevant documentation within the `docs/` folder incl. `docs/CITATIONS.md` and update `nextflow_schema.json` by hand ([see Parameters](#parameters)).
+- [ ] Update relevant documentation within the `docs/` folder, update `nextflow_schema.json` by hand ([see Parameters](#parameters)), and add relevant references to `CITATIONS.md`.
 - [ ] Submit a pull request (PR) against the `dev` branch using the [pull request template](https://github.com/NBISweden/biovat/.github/PULL_REQUEST_TEMPLATE.md) and request a code review from one of the main BioVAT contributors.
 
 If you are not used to this workflow with Git, see the [GitHub documentation](https://help.github.com/en/github/collaborating-with-issues-and-pull-requests) or [Git resources](https://try.github.io/) for more information.
@@ -35,7 +35,7 @@ To contribute code to the pipeline:
 - [ ] To fix major bugs, name your branch `patch` and follow the [patch release](#patch-release) process.
 - [ ] [Lint](#lint-tests) your code with [nf-core/tools](https://github.com/nf-core/tools).
 - [ ] Run and/or update tests. See [Testing](#testing) for more information.
-- [ ] Update relevant documentation within the `docs/` folder incl. `docs/CITATIONS.md` and update `nextflow_schema.json` by hand ([see Parameters](#parameters)).
+- [ ] Update relevant documentation within the `docs/` folder, update `nextflow_schema.json` by hand ([see Parameters](#parameters)), and add relevant references to `CITATIONS.md`.
 - [ ] Submit a pull request (PR) against the `dev` branch and request a review.
 
 If you are not used to this workflow with Git, see the [GitHub documentation](https://help.github.com/en/github/collaborating-with-issues-and-pull-requests) or [Git resources](https://try.github.io/) for more information.
