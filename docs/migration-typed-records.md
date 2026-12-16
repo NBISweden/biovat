@@ -139,7 +139,7 @@ stageAs file("${moduleDir}/bin/split_genome_chunks.py"), '*'
 ...
 script:
 """
-./split_genome_chunks.py --input ${fai} ${chunk_size_cmd} ${min_length_cmd} ${task.ext.args}
+    python3 split_genome_chunks.py --input ${fai} ${chunk_size_cmd} ${min_length_cmd} ${task.ext.args}
 """
 ```
 
