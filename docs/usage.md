@@ -14,7 +14,7 @@ The `test` profile includes the test data, so it needs no other parameters:
 nextflow run NBISweden/biovat -profile test,docker
 ```
 
-Replace `docker` with the profile of your container engine or Conda; see [`-profile`](run-biovat.md#-profile).
+Replace `docker` with the profile of your container engine or Conda; see [Software profiles](configure-biovat/compute-resources.md#software-profiles).
 
 ## 3. Prepare a samplesheet
 
@@ -44,7 +44,7 @@ Run BioVAT with your parameter file, a profile and a pipeline version:
 nextflow run NBISweden/biovat -params-file my-params.yml -profile docker -r 0.0.1
 ```
 
-Provide parameters with `-params-file` or on the command line, not with `-c`. See [Running the pipeline](run-biovat.md#running-the-pipeline), [Reproducibility](run-biovat.md#reproducibility) and [Custom configuration](run-biovat.md#custom-configuration). To run a single stage, see [Running a stage on its own](run-biovat.md#running-a-stage-on-its-own). To restart a run from where it stopped, add [`-resume`](run-biovat.md#-resume).
+Provide parameters with `-params-file` or on the command line, not with `-c`. See [Running the pipeline](run-biovat.md#running-the-pipeline), [Reproducibility](run-biovat.md#reproducibility) and [Configure compute resources](configure-biovat/compute-resources.md). To run a single stage, see [Running a stage on its own](run-biovat.md#running-a-stage-on-its-own). To restart a run from where it stopped, add [`-resume`](run-biovat.md#-resume).
 
 ## 6. Look at the results
 

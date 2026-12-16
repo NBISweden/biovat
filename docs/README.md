@@ -13,8 +13,10 @@ Welcome to the BioVAT documentation!
     - The samplesheet, the sample metadata sheet and the reference genome.
   - [Configure parameters](configure-biovat/parameters.md)
     - The parameter file and the stage- and tool-specific parameters.
+  - [Configure compute resources](configure-biovat/compute-resources.md)
+    - Software and institutional profiles, resource requests, GPUs and containers.
 - [Run BioVAT](run-biovat.md)
-  - How to run the full pipeline or a single stage, the core Nextflow arguments and custom configuration.
+  - How to run the full pipeline or a single stage, and the core Nextflow arguments.
 - [Output](output.md)
   - An overview of the different results produced by the pipeline and how to interpret them.
 - [Contribution guidelines](CONTRIBUTING.md)

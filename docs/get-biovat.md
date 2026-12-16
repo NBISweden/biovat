@@ -6,7 +6,7 @@ BioVAT requires Nextflow 26.10.0 or later. The stage pipelines in `pipelines/` a
 
 We highly recommend the use of Docker or Apptainer/Singularity containers for full pipeline reproducibility, however when this is not possible, Conda is also supported.
 
-Some of the software implemented in BioVAT can utilize GPUs but the pipeline can also be run entirely on CPUs.
+Some of the software implemented in BioVAT can utilize GPUs but the pipeline can also be run entirely on CPUs. See [Configure compute resources](configure-biovat/compute-resources.md) for the container, institutional and GPU profiles.
 
 
 ### Get and update the pipeline
