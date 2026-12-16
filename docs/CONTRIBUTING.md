@@ -19,7 +19,7 @@ To contribute code to the pipeline:
 - [ ] To fix major bugs, name your branch `patch` and follow the [patch release](#patch-release) process.
 - [ ] [Lint](#lint-tests) your code with [nf-core/tools](https://github.com/nf-core/tools).
 - [ ] Run and/or update tests. See [Testing](#testing) for more information.
-- [ ] Update relevant documentation within the `docs/` folder, use [nf-core/tools](https://github.com/nf-core/tools) to update `nextflow_schema.json`, and update `CITATIONS.md`.
+- [ ] Update relevant documentation within the `docs/` folder incl. `docs/CITATIONS.md` and update `nextflow_schema.json` by hand ([see Parameters](#parameters)).
 - [ ] Submit a pull request (PR) against the `dev` branch using the [pull request template](https://github.com/NBISweden/biovat/.github/PULL_REQUEST_TEMPLATE.md) and request a code review from one of the main BioVAT contributors.
 
 If you are not used to this workflow with Git, see the [GitHub documentation](https://help.github.com/en/github/collaborating-with-issues-and-pull-requests) or [Git resources](https://try.github.io/) for more information.
@@ -35,7 +35,7 @@ To contribute code to the pipeline:
 - [ ] To fix major bugs, name your branch `patch` and follow the [patch release](#patch-release) process.
 - [ ] [Lint](#lint-tests) your code with [nf-core/tools](https://github.com/nf-core/tools).
 - [ ] Run and/or update tests. See [Testing](#testing) for more information.
-- [ ] Update relevant documentation within the `docs/` folder, use [nf-core/tools](https://github.com/nf-core/tools) to update `nextflow_schema.json`, and update `CITATIONS.md`.
+- [ ] Update relevant documentation within the `docs/` folder incl. `docs/CITATIONS.md` and update `nextflow_schema.json` by hand ([see Parameters](#parameters)).
 - [ ] Submit a pull request (PR) against the `dev` branch and request a review.
 
 If you are not used to this workflow with Git, see the [GitHub documentation](https://help.github.com/en/github/collaborating-with-issues-and-pull-requests) or [Git resources](https://try.github.io/) for more information.
@@ -104,20 +104,19 @@ These tests will be run with the latest available version of Nextflow and the mi
 
 We are following nf-core guidelines to write code and other contributions to make the BioVAT code and processing logic more understandable for new contributors and to ensure quality.
 
-### Add a new pipeline step
+### Add a new pipeline stage
 
-To contribute a new step to the pipeline, follow these guidelines:
+To contribute a new stage to the pipeline, follow these guidelines:
 
 - [ ] Define the corresponding [input channel](#channel-naming-schemes) into your new process from the expected previous process channel.
-- [ ] Install a module with nf-core/tools, or write a local module (see [default processes resource requirements](#default-processes-resource-requirements)), and add it to the target `<workflow>.nf`.
+- [ ] Install a module with nf-core/tools, or write a local module (see [default processes resource requirements](#default-processes-resource-requirements)), and add it to the target `pipelines/<stage>/main.nf`.
 - [ ] Define the output channel if needed. Mix relevant files into `ch_multiqc` (if applicable).
-- [ ] Add new or updated parameters to `nextflow.config` with a [default value](#parameters). Prefix parameters with the tool name if they are tool-specific and exposed to the user. Prefix with `enable_` if they are booleans used to gate a stage or tool.
-- [ ] Add new or updated parameters to `main.nf`, defining their [type](#parameters).
-- [ ] Add new or updated parameters and relevant help text to `nextflow_schema.json` with [nf-core/tools](#parameters).
-- [ ] Add validation for relevant parameters to the pipeline utilisation section of `utils_nfcore_\_pipeline/main.nf` subworkflow.
+- [ ] Add new or updated parameters to the `params` block of `main.nf` and to the `params` block of the stage in `pipelines/[stage]/main.nf` with a [default value](#parameters), and define their [type](#parameters). Prefix parameters with the tool name if they are tool-specific and exposed to the user. Prefix with `enable_` if they are booleans used to gate a stage or tool.
+- [ ] Add new or updated parameters and relevant help text to `nextflow_schema.json` by hand, and check it with `nf-test test tests/schema_params.nf.test` ([see Parameters](#parameters)).
+- [ ] Add validation for relevant parameters to the pipeline utilisation section of `subworkflows/local/utils_nfcore_biovat_pipeline/main.nf` subworkflow.
 - [ ] Perform local tests to validate that the new code works as expected.
 - [ ] If applicable, add a new test in the `tests` directory.
-- [ ] Update `usage.md`, `output.md`, and `citation.md` as appropriate.
+- [ ] Update the documentation in `docs/` as appropriate.
 - [ ] [Lint](#lint-tests) the code with nf-core/tools.
 - [ ] Update any diagrams or pipeline images as necessary.
 - [ ] Update MultiQC config `assets/multiqc_config.yml` so relevant suffixes, file name cleanup, and module plots are in the appropriate order if applicable.
@@ -138,7 +137,7 @@ Parameters are declared with their type and default in the `params` block of `ma
 
 They should also be documented in the `nextflow_schema.json` next to the `params` block, which `--help` and the parameter validation read. Edit it by hand and keep the type and default the same as in the block. `nf-core pipelines schema build` reads the parameters from `nextflow config`, which does not see a typed `params` block, so it would remove them from the schema. Do not run it. `nf-test test tests/schema_params.nf.test` fails when a schema and its `params` block differ in names, types or defaults.
 
-Boolean parameters used to enable/disable stages, tools, or tool behaviours must be prefixed with `enable_`, for example, `enable_align`. The pipeline automatically groups these parameters into a map called `enable`, where each key is the parameter name with the `enable_` prefix removed. For example, the value of the parameter `enable_align` becomes accessible in scripts via `enable.align`.
+Boolean parameters used to enable/disable stages, tools, or tool behaviours must be prefixed with `enable_`, for example, `enable_align`, and must be added to the record `enable` in `main.nf`. Each key of the record is the parameter name with the `enable_` prefix removed. For example, the value of the parameter `enable_align` becomes accessible in scripts via `enable.align`.
 
 ### Default processes resource requirements
 

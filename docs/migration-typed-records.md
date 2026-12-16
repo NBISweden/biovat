@@ -160,7 +160,7 @@ Notes for each module:
 | `enable` (in `main.nf`)   | `record(raw_read_qc, trim, align, align_qc, mark_duplicates, variant_calling, variant_qc, cram_format, riker, qualimap)` |
 | `requires` (in `main.nf`) | `record(merge_to_library, merge_to_sample, group_samples, dict, fai)`                                                                         |
 
-`meta` is a record. Its keys are `library`, `flowcell`, `lane`, `pl`, `read_group`, `platform_unit` and `input_type`. The merge stage builds a new `meta` with only `library` and `pl`. At sample level `library` is `null`.
+`meta` is a record. Its keys are `library`, `flowcell`, `lane`, `pl`, `read_group` and `platform_unit`. The merge stage builds a new `meta` with only `library` and `pl`. At sample level `library` is `null`.
 
 Convert a Map to a record with `record(map)`. Join two record channels on `meta` with `a.join(b, by: 'meta')`. Combine a channel with a value channel with `ch.combine(value)`, then take both in the closure.
 
@@ -328,7 +328,7 @@ The samplesheet has two routes:
 - `--input samplesheet.csv` is a path. nf-schema validates the file against `assets/schema_input.json`, as before.
 - `samplesheet: Channel<Sample>?` is a channel param for a pipeline that includes BioVAT. `Sample` has the columns of the samplesheet. Nextflow converts each row to the record, so empty cells are `null`.
 
-The sample metadata sheet (`--sample_metadata`, a path validated against `assets/schema_sample_metadata.json`) is read the same way and passed to `call_variants` as a channel of `record(id, population)`.
+The sample metadata sheet (`--sample_metadata`, a path validated against `assets/schema_sample_metadata.json`) is read the same way and passed to `call_variants` as a channel of `record(sample, population)`.
 
 Give one of them. Both routes go through the same row checks (`validateSamplesheetRows`): a library must not mix platforms and merge groups must agree on `single_end`, the sample metadata must be consistent with the samplesheet, stages that consume alignments need an alignment source, variant calling needs ILLUMINA data, and a reference has to be given when a step needs it. The rows are collected, checked, and only then released to the stages.
 
@@ -460,7 +460,6 @@ Outputs are the same as before for the test profile. The differences are:
 - The MultiQC pipeline uses `collectFile`, which the linter discourages in typed code.
 - The published outputs are still one channel per tool, to keep the published directory layout of `dev`. Joining the outputs of a stage into one wide record per sample would be cleaner for composition, and is a follow-up.
 - `groupKey` early release of the variant calling chunks has no typed equivalent, so concatenation waits for every chunk. There is one callset group, so this only changes when the concatenation starts.
-- A stage that needs the fai index (Riker, CRAM) takes it as a param. A stage run on its own does not create it.
 
 ## How to add a module or a stage
 

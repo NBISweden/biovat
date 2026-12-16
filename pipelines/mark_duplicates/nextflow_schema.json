@@ -82,7 +82,7 @@
                 "enable_cram_format": {
                     "type": "boolean",
                     "default": false,
-                    "description": "Write CRAM instead of BAM. Requires --fasta and --fai.",
+                    "description": "Write CRAM instead of BAM. Requires --fasta.",
                     "fa_icon": "fas fa-file"
                 },
                 "enable_align_qc": {
@@ -94,7 +94,7 @@
                 "enable_riker": {
                     "type": "boolean",
                     "default": true,
-                    "description": "Run Riker in the alignment QC. Requires --fasta and --fai.",
+                    "description": "Run Riker in the alignment QC. Requires --fasta.",
                     "fa_icon": "fas fa-check"
                 },
                 "enable_qualimap": {
