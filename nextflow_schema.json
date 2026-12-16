@@ -23,7 +23,7 @@
                     "help_text": "You will need to create a design file with information about the samples in your experiment before running the pipeline. Use this parameter to specify its location. It has to be a comma-separated file with 5 columns, and a header row.",
                     "fa_icon": "fas fa-file-csv"
                 },
-                "reference": {
+                "fasta": {
                     "type": "string",
                     "format": "file-path",
                     "exists": true,
@@ -38,7 +38,7 @@
                     "mimetype": "text/csv",
                     "pattern": "^\\S+\\.csv$",
                     "description": "Path to comma-separated file with per-sample metadata (e.g. population), keyed on the sample column of --input.",
-                    "help_text": "One row per sample, with a 'sample' column matching the 'sample' column of --input, plus optional metadata columns. When variant calling with bcftools_multisample, providing this sheet groups samples into populations (bcftools call --group-samples), so every sample must then have a 'population'.",
+                    "help_text": "One row per sample, with a 'sample' column matching the 'sample' column of --input, plus optional metadata columns. When variant calling with bcftools_multisample, providing this sheet groups samples into populations (bcftools call --group-samples), so every sample must then have a 'population'. Requires --enable_multiallelic_caller true.",
                     "fa_icon": "fas fa-file-csv"
                 },
                 "outdir": {
@@ -199,14 +199,28 @@
                     "type": "boolean",
                     "description": "BCFtools multi-sample: save the intermediate bcftools mpileup output. Note that this file can get very large."
                 },
+                "enable_baq": {
+                    "type": "boolean",
+                    "description": "BCFtools multi-sample: compute base alignment quality (BAQ) in bcftools mpileup. Default: false."
+                },
+                "enable_multiallelic_caller": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "BCFtools multi-sample: use the multiallelic caller in bcftools call (--multiallelic-caller). When false, the original consensus caller is used (N.B.: cannot be combined with --sample_metadata)."
+                },
+                "enable_variants_only": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "BCFtools multi-sample: output variant sites only in bcftools call (--variants-only). When false, every site, including invariant ones, is written to the VCF, which makes it far larger."
+                },
                 "bcftools_mpileup_extra": {
                     "type": "string",
-                    "default": "--no-BAQ",
+                    "default": "",
                     "description": "BCFtools multi-sample: additional command line arguments passed to bcftools mpileup."
                 },
                 "bcftools_call_extra": {
                     "type": "string",
-                    "default": "--variants-only",
+                    "default": "",
                     "description": "BCFtools multi-sample: additional command line arguments passed to bcftools call."
                 }
             }
@@ -302,6 +316,7 @@
                 },
                 "multiqc_logo": {
                     "type": "string",
+                    "format": "file-path",
                     "description": "Custom logo file to supply to MultiQC. File name must also be set in the MultiQC config file",
                     "fa_icon": "fas fa-image",
                     "hidden": true
@@ -313,6 +328,7 @@
                 },
                 "multiqc_methods_description": {
                     "type": "string",
+                    "format": "file-path",
                     "description": "Custom MultiQC yaml file containing HTML including a methods description.",
                     "fa_icon": "fas fa-cog",
                     "hidden": true
@@ -350,11 +366,11 @@
                 },
                 "help_full": {
                     "type": "boolean",
-                    "description": "Display the full detailed help message."
+                    "description": "Display the full help message, with nested parameters."
                 },
                 "show_hidden": {
                     "type": "boolean",
-                    "description": "Display hidden parameters in the help message (only works when --help or --help_full are provided)."
+                    "description": "Display hidden parameters in the help message (only works with --help or --help_full)."
                 }
             }
         }

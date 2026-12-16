@@ -1,0 +1,2 @@
+sample,library_id,platform,single_end,alignment,index
+PUN-R-MT,1,ILLUMINA,false,./tests/data/monkeyflower/PUN-R-MT_1_repeat2.cram,./tests/data/monkeyflower/PUN-R-MT_1_repeat2.cram.crai

@@ -17,8 +17,8 @@
 ## Input/output options
 ## =============================================================================
 
-input: "assets/samplesheet.csv" # Path to comma-separated file containing information about the samples
-reference: "tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta" # Path to reference genome FASTA file
+input: "tests/data/monkeyflower/samplesheet.csv" # Path to comma-separated file containing information about the samples. The test data, so that the example runs as it is. Replace it with your own samplesheet (format: assets/samplesheet.csv)
+fasta: "tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta" # Path to reference genome FASTA file
 # sample_metadata: "assets/sample_metadata.csv" # Path to comma-separated file with per-sample metadata (e.g. population). Providing it groups samples by population during variant calling
 outdir: "results" # The output directory where the results will be saved. You have to use absolute paths to storage on Cloud infrastructure.
 # publish_dir_mode: "copy" # How to publish results to the output directory (accepted: copy, symlink, move, rellink, link, copyNoFollow). Default: copy
@@ -81,5 +81,8 @@ enable_variant_qc: true # Boolean: run quality checks on variant files (VCF)
 
 ## BCFtools multi-sample variant calling
 # enable_save_mpileup: false # Boolean: save variants in mpileup format in addition to VCF. Default: false
-# bcftools_mpileup_extra: '--no-BAQ --min-BQ 30 --min-MQ 30' # Default: --no-BAQ
-# bcftools_call_extra: '--multiallelic-caller' # Default: --multiallelic-caller --variants-only
+# enable_baq: true # Boolean: compute base alignment quality in bcftools mpileup. Default: false
+# enable_multiallelic_caller: false # Boolean: bcftools call --multiallelic-caller (true) or --consensus-caller (false). Default: true
+# enable_variants_only: false # Boolean: bcftools call --variants-only; false writes every site, including invariant ones. Default: true
+# bcftools_mpileup_extra: '--min-BQ 30 --min-MQ 30' # Additional bcftools mpileup arguments. Default: none
+# bcftools_call_extra: '--ploidy 1' # Additional bcftools call arguments. Default: none
