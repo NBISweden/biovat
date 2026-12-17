@@ -22,7 +22,7 @@ The `test` profile includes a test dataset and needs no other parameters. Start 
 nextflow run NBISweden/biovat -profile test,docker
 ```
 
-If you use pixi, start the test run with `pixi run test-docker` or `pixi run nextflow run NBISweden/biovat -profile test,docker`. 
+If you use pixi, start the test run with `pixi run test-docker` or `pixi run nextflow run NBISweden/biovat -profile test,docker`.
 
 Replace `docker` with the profile of your container engine or Conda; see [Software profiles](configure-biovat/compute-resources.md#software-profiles).
 

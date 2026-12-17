@@ -13,14 +13,14 @@ This page describes the recommended way to contribute to BioVAT, based on genera
 
 To contribute code to the pipeline:
 
-- [ ] Ensure you have Nextflow, nf-core tools, and nf-test installed. See the [nf-core/tools repository](https://github.com/nf-core/tools) for instructions. Alternatively, install pixi to be able to use the `pixi.toml` provided with the pipeline.
-- [ ] Check whether a GitHub [issue](https://github.com/NBISweden/biovat/issues) about your idea already exists. If an issue does not exist, create one based on the [issue template](https://github.com/NBISweden/biovat/.github/ISSUE_TEMPLATE) so that others are aware you are working on it. Tag the issue with the relevant label and milestone and assign yourself to the issue.
-- [ ] Create a branch from `dev` and make your changes following [pipeline conventions](#pipeline-contribution-conventions) (if applicable) and [our Nextflow best practice recommendations](https://nbisweden.github.io/Training-Tech-shorts/posts/2025-12-11-nextflow-best-practices/)
-- [ ] To fix major bugs, name your branch `patch` and follow the [patch release](#patch-release) process.
-- [ ] [Lint](#lint-tests) your code with [nf-core/tools](https://github.com/nf-core/tools).
-- [ ] Run and/or update tests. See [Testing](#testing) for more information.
-- [ ] Update relevant documentation within the `docs/` folder, update `nextflow_schema.json` by hand ([see Parameters](#parameters)), and add relevant references to `CITATIONS.md`.
-- [ ] Submit a pull request (PR) against the `dev` branch using the [pull request template](https://github.com/NBISweden/biovat/.github/PULL_REQUEST_TEMPLATE.md) and request a code review from one of the main BioVAT contributors.
+- Ensure you have Nextflow, nf-core tools, and nf-test installed. See the [nf-core/tools repository](https://github.com/nf-core/tools) for instructions. Alternatively, install pixi to be able to use the `pixi.toml` provided with the pipeline.
+- Check whether a GitHub [issue](https://github.com/NBISweden/biovat/issues) about your idea already exists. If an issue does not exist, create one based on the [issue template](https://github.com/NBISweden/biovat/.github/ISSUE_TEMPLATE) so that others are aware you are working on it. Tag the issue with the relevant label and milestone and assign yourself to the issue.
+- Create a branch from `dev` and make your changes following [pipeline conventions](#pipeline-contribution-conventions) (if applicable) and [our Nextflow best practice recommendations](https://nbisweden.github.io/Training-Tech-shorts/posts/2025-12-11-nextflow-best-practices/)
+- To fix major bugs, name your branch `patch` and follow the [patch release](#patch-release) process.
+- [Lint](#lint-tests) your code with [nf-core/tools](https://github.com/nf-core/tools).
+- Run and/or update tests. See [Testing](#testing) for more information.
+- Update relevant documentation within the `docs/` folder, update `nextflow_schema.json` by hand ([see Parameters](#parameters)), and add relevant references to `CITATIONS.md`.
+- Submit a pull request (PR) against the `dev` branch using the [pull request template](https://github.com/NBISweden/biovat/.github/PULL_REQUEST_TEMPLATE.md) and request a code review from one of the main BioVAT contributors.
 
 If you are not used to this workflow with Git, see the [GitHub documentation](https://help.github.com/en/github/collaborating-with-issues-and-pull-requests) or [Git resources](https://try.github.io/) for more information.
 
@@ -28,15 +28,15 @@ If you are not used to this workflow with Git, see the [GitHub documentation](ht
 
 To contribute code to the pipeline:
 
-- [ ] Ensure you have Nextflow, nf-core tools, and nf-test installed. See the [nf-core/tools repository](https://github.com/nf-core/tools) for instructions. Alternatively, install pixi to be able to use the `pixi.toml` provided with the pipeline.
-- [ ] Check whether a GitHub [issue](https://github.com/NBISweden/biovat/issues) about your idea already exists. If an issue does not exist, create one based on the [issue template](https://github.com/NBISweden/biovat/.github/ISSUE_TEMPLATE) so that others are aware you are working on it. Tag the issue with the relevant label and assign yourself to the issue.
-- [ ] [Fork](https://help.github.com/en/github/getting-started-with-github/fork-a-repo) the [BioVAT repository](https://github.com/NBISweden/biovat) to your GitHub account.
-- [ ] Create a branch on your forked repository and make your changes following [pipeline conventions](#pipeline-contribution-conventions) (if applicable) and [our Nextflow best practice recommendations](https://nbisweden.github.io/Training-Tech-shorts/posts/2025-12-11-nextflow-best-practices/).
-- [ ] To fix major bugs, name your branch `patch` and follow the [patch release](#patch-release) process.
-- [ ] [Lint](#lint-tests) your code with [nf-core/tools](https://github.com/nf-core/tools).
-- [ ] Run and/or update tests. See [Testing](#testing) for more information.
-- [ ] Update relevant documentation within the `docs/` folder, update `nextflow_schema.json` by hand ([see Parameters](#parameters)), and add relevant references to `CITATIONS.md`.
-- [ ] Submit a pull request (PR) against the `dev` branch and request a review.
+- Ensure you have Nextflow, nf-core tools, and nf-test installed. See the [nf-core/tools repository](https://github.com/nf-core/tools) for instructions. Alternatively, install pixi to be able to use the `pixi.toml` provided with the pipeline.
+- Check whether a GitHub [issue](https://github.com/NBISweden/biovat/issues) about your idea already exists. If an issue does not exist, create one based on the [issue template](https://github.com/NBISweden/biovat/.github/ISSUE_TEMPLATE) so that others are aware you are working on it. Tag the issue with the relevant label and assign yourself to the issue.
+- [Fork](https://help.github.com/en/github/getting-started-with-github/fork-a-repo) the [BioVAT repository](https://github.com/NBISweden/biovat) to your GitHub account.
+- Create a branch on your forked repository and make your changes following [pipeline conventions](#pipeline-contribution-conventions) (if applicable) and [our Nextflow best practice recommendations](https://nbisweden.github.io/Training-Tech-shorts/posts/2025-12-11-nextflow-best-practices/).
+- To fix major bugs, name your branch `patch` and follow the [patch release](#patch-release) process.
+- [Lint](#lint-tests) your code with [nf-core/tools](https://github.com/nf-core/tools).
+- Run and/or update tests. See [Testing](#testing) for more information.
+- Update relevant documentation within the `docs/` folder, update `nextflow_schema.json` by hand ([see Parameters](#parameters)), and add relevant references to `CITATIONS.md`.
+- Submit a pull request (PR) against the `dev` branch and request a review.
 
 If you are not used to this workflow with Git, see the [GitHub documentation](https://help.github.com/en/github/collaborating-with-issues-and-pull-requests) or [Git resources](https://try.github.io/) for more information.
 
@@ -96,9 +96,9 @@ These tests will be run with the latest available version of Nextflow and the mi
 > [!WARNING]
 > Only in the unlikely event of a release that contains a critical bug.
 
-- [ ] Create a new branch `patch` on your fork based on `upstream/main`.
-- [ ] Fix the bug and use nf-core/tools to bump the version to the next semantic version, for example, `1.2.3` → `1.2.4`.
-- [ ] Open a Pull Request from `patch` directly to `main` with the changes.
+- Create a new branch `patch` on your fork based on `upstream/main`.
+- Fix the bug and use nf-core/tools to bump the version to the next semantic version, for example, `1.2.3` → `1.2.4`.
+- Open a Pull Request from `patch` directly to `main` with the changes.
 
 ## Pipeline contribution conventions
 
@@ -108,19 +108,19 @@ We are following nf-core guidelines to write code and other contributions to mak
 
 To contribute a new stage to the pipeline, follow these guidelines:
 
-- [ ] Define the corresponding [input channel](#channel-naming-schemes) into your new process from the expected previous process channel.
-- [ ] Install a module with nf-core/tools, or write a local module (see [default processes resource requirements](#default-processes-resource-requirements)), and add it to the target `pipelines/<stage>/main.nf`.
-- [ ] Define the output channel if needed. Mix relevant files into `ch_multiqc` (if applicable).
-- [ ] Add new or updated parameters to the `params` block of `main.nf` and to the `params` block of the stage in `pipelines/[stage]/main.nf` with a [default value](#parameters), and define their [type](#parameters). Prefix parameters with the tool name if they are tool-specific and exposed to the user. Prefix with `enable_` if they are booleans used to gate a stage or tool.
-- [ ] Add new or updated parameters and relevant help text to `nextflow_schema.json` by hand, and check it with `nf-test test tests/schema_params.nf.test` ([see Parameters](#parameters)).
-- [ ] Add validation for relevant parameters to the pipeline utilisation section of `subworkflows/local/utils_nfcore_biovat_pipeline/main.nf` subworkflow.
-- [ ] Perform local tests to validate that the new code works as expected.
-- [ ] If applicable, add a new test in the `tests` directory.
-- [ ] Update the documentation in `docs/` as appropriate.
-- [ ] [Lint](#lint-tests) the code with nf-core/tools.
-- [ ] Update any diagrams or pipeline images as necessary.
-- [ ] Update MultiQC config `assets/multiqc_config.yml` so relevant suffixes, file name cleanup, and module plots are in the appropriate order if applicable.
-- [ ] Add a description of the output files and, if relevant, images from the MultiQC report to `docs/output.md`.
+- Define the corresponding [input channel](#channel-naming-schemes) into your new process from the expected previous process channel.
+- Install a module with nf-core/tools, or write a local module (see [default processes resource requirements](#default-processes-resource-requirements)), and add it to the target `pipelines/<stage>/main.nf`.
+- Define the output channel if needed. Mix relevant files into `ch_multiqc` (if applicable).
+- Add new or updated parameters to the `params` block of `main.nf` and to the `params` block of the stage in `pipelines/[stage]/main.nf` with a [default value](#parameters), and define their [type](#parameters). Prefix parameters with the tool name if they are tool-specific and exposed to the user. Prefix with `enable_` if they are booleans used to gate a stage or tool.
+- Add new or updated parameters and relevant help text to `nextflow_schema.json` by hand, and check it with `nf-test test tests/schema_params.nf.test` ([see Parameters](#parameters)).
+- Add validation for relevant parameters to the pipeline utilisation section of `subworkflows/local/utils_nfcore_biovat_pipeline/main.nf` subworkflow.
+- Perform local tests to validate that the new code works as expected.
+- If applicable, add a new test in the `tests` directory.
+- Update the documentation in `docs/` as appropriate.
+- [Lint](#lint-tests) the code with nf-core/tools.
+- Update any diagrams or pipeline images as necessary.
+- Update MultiQC config `assets/multiqc_config.yml` so relevant suffixes, file name cleanup, and module plots are in the appropriate order if applicable.
+- Add a description of the output files and, if relevant, images from the MultiQC report to `docs/output.md`.
 
 To update the minimum required Nextflow version, see the [Nextflow version bumping](#nextflow-version-bumping) section below.
 
