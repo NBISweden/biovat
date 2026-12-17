@@ -1,6 +1,6 @@
 # Provide input data
 
-## Samplesheet input
+## Samplesheet
 
 You will need to create a samplesheet with information about the samples you would like to analyse before running the pipeline. Add it to the parameter file to specify its location (an [example parameter file](../../assets/nf-params.yml) has been provided with the pipeline) or use this parameter.
 
@@ -27,7 +27,7 @@ Each `BAM`/`CRAM` file is treated as a single read group, and its `@RG` header i
 
 A final samplesheet file consisting of paired-end data for 7 samples may look something like the one below. A single library of sample `S1` has been sequenced across three lanes. Two independent libraries of sample `S6` have been sequenced. Sample `S7` supplies a pre-aligned CRAM instead of raw reads.
 
-```csv title="samplesheet.csv"
+```
 sample,library_id,flowcell_id,lane,platform,fastq_1,fastq_2,alignment,single_end
 S1,1,AEG588A1,2,ILLUMINA,/data/AEG588A1_S1_L002_R1_001.fastq.gz,/data/AEG588A1_S1_L002_R2_001.fastq.gz,,
 S1,1,AEG588A1,3,ILLUMINA,/data/AEG588A1_S1_L003_R1_001.fastq.gz,/data/AEG588A1_S1_L003_R2_001.fastq.gz,,
@@ -60,7 +60,7 @@ An [example samplesheet](../../assets/samplesheet.csv) has been provided with th
 
 Information describing a whole sample rather than a single sequencing run, such as its population, is supplied in a separate, optional samplesheet via `--sample_metadata`. It has one row per sample, keyed on the `sample` column of `--input`:
 
-```csv title="sample_metadata.csv"
+```
 sample,population
 S1,popA
 S2,popA
