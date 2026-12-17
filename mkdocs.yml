@@ -6,8 +6,7 @@ repo_name: nbisweden/biovat
 nav:
   - Home: README.md
   - Quickstart: usage.md
-  - Install: 
-    - get-biovat.md
+  - Install: setup.md
   - Configure:
     - Input data: configure-biovat/input-data.md
     - Parameters: configure-biovat/parameters.md
@@ -25,6 +24,7 @@ theme:
   hljs_languages:
     - yaml
     - groovy
+    - csv
 
 validation:
   omitted_files: warn
