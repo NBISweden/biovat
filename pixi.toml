@@ -86,9 +86,15 @@ description = "Run the default nf-test profile with Docker"
 cmd         = "nf-test test subworkflows/local --profile +docker"
 description = "Run the local subworkflow and function nf-tests with Docker"
 
+[tasks.pipeline-tests]
+cmd         = "nf-test test pipelines --profile +docker"
+description = "Run the local pipeline and function nf-tests with Docker"
+
 [tasks.module-tests]
 cmd         = "nf-test test --filter process --profile +docker --verbose"
 description = "Run the module nf-test profile with Docker"
+
+# OSX commands for nf-test
 
 [target.osx-arm64.tasks.default-nf-test]
 cmd         = "nf-test test tests/default.nf.test --profile +docker,arm64"
@@ -97,6 +103,10 @@ description = "Run the default nf-test profile with Docker (arm64)"
 [target.osx-arm64.tasks.subworkflow-tests]
 cmd         = "nf-test test subworkflows/local --profile +docker,arm64"
 description = "Run the local subworkflow and function nf-tests with Docker (arm64)"
+
+[target.osx-arm64.tasks.pipeline-tests]
+cmd         = "nf-test test pipelines --profile +docker,arm64"
+description = "Run the local pipeline and function nf-tests with Docker (arm64)"
 
 [target.osx-arm64.tasks.module-tests]
 cmd         = "nf-test test --filter process --profile +docker,arm64 --verbose"
