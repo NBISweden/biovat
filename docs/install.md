@@ -1,4 +1,4 @@
-# Installation
+# Install
 
 ## Requirements
 
@@ -20,7 +20,7 @@ Move to a suitable directory on your system and clone the BioVAT GitHub reposito
 git clone https://github.com/NBISweden/biovat.git
 ```
 
-Move into the new directory and install the pixi environment: 
+Move into the new directory and install the pixi environment:
 
 ```bash
 cd biovat && pixi install
@@ -41,7 +41,6 @@ cd biovat && pixi install
 </details>
 
 <br>
-
 
 ## Verify your setup
 

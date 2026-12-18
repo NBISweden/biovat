@@ -6,11 +6,8 @@ repo_name: nbisweden/biovat
 nav:
   - Home: README.md
   - Quickstart: usage.md
-  - Install: installation.md
-  - Configure:
-      - Input data: configure-biovat/input-data.md
-      - Parameters: configure-biovat/parameters.md
-      - Compute resources: configure-biovat/compute-resources.md
+  - Install: install.md
+  - Configure: configure.md
   - Run: run-biovat.md
   - Output: output.md
   - Contribute: CONTRIBUTING.md

@@ -79,7 +79,6 @@ pixi run nf-core pipelines lint <pipeline_directory>
 
 Alternatively, run `pixi run lint-pipeline`.
 
-
 ### Pipeline tests
 
 The BioVAT pipeline is set up with a minimal set of test data.
