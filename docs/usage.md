@@ -12,7 +12,7 @@
 - Or using Singularity: `pixi run test-singularity`
 - Or using Conda: `pixi run test-conda`
 
-See [Verify your setup](installation.md#verify-your-setup).
+See [Verify your setup](install.md#verify-your-setup).
 
 ## Run BioVAT with your own data
 
@@ -28,11 +28,11 @@ SAMPLE_1,1,AEG588A1,2,ILLUMINA,/path/to/AEG588A1_S1_L002_R1_001.fastq.gz,/path/t
 SAMPLE_2,1,AEG588A2,2,ILLUMINA,,,/path/to/AEG588A2_S2_L002.bam,false
 ```
 
-Each row represents a set of paired-end FASTQ files generated from a specific sample library and run on a specific flowcell lane. A row can instead supply an already-aligned BAM/CRAM file via the `alignment` column, in which case `single_end` must also be set. See [Samplesheet](configure-biovat/input-data.md#samplesheet) for all columns and rules, and the example sheet [`assets/samplesheet.csv`](../assets/samplesheet.csv).
+Each row represents a set of paired-end FASTQ files generated from a specific sample library and run on a specific flowcell lane. A row can instead supply an already-aligned BAM/CRAM file via the `alignment` column, in which case `single_end` must also be set. See [Samplesheet](configure.md#samplesheet) for all columns and rules, and the example sheet [`assets/samplesheet.csv`](https://github.com/NBISweden/biovat/blob/dev/assets/samplesheet.csv).
 
 ### Optional: prepare a sample metadata sheet
 
-Per-sample information, such as population, goes in a separate samplesheet with one row per sample, passed via `--sample_metadata`. When provided with variant calling enabled and `--variant_caller bcftools_multisample`, samples are grouped into populations for variant calling; see [Sample metadata](configure-biovat/input-data.md#sample-metadata) and the example sheet [`assets/sample_metadata.csv`](../assets/sample_metadata.csv).
+Per-sample information, such as population, goes in a separate samplesheet with one row per sample, passed via `--sample_metadata`. When provided with variant calling enabled and `--variant_caller bcftools_multisample`, samples are grouped into populations for variant calling; see [Sample metadata](configure.md#sample-metadata) and the example sheet [`assets/sample_metadata.csv`](https://github.com/NBISweden/biovat/blob/dev/assets/sample_metadata.csv).
 
 `sample_metadata.csv`:
 
@@ -44,7 +44,7 @@ SAMPLE_2,popB
 
 ### Create a parameter file
 
-Create a parameter file for your run based on the example file [`assets/nf-params.yml`](../assets/nf-params.yml) and fill out all relevant parameters. The example file points to the test dataset, so at least replace `input` (your samplesheet) and `fasta` (the reference genome FASTA file), and check `outdir` (the output directory). Then choose the pipeline stages you want to run (the `enable_*` parameters) and set the tool parameters; see [Configure parameters](configure-biovat/parameters.md).
+Create a parameter file for your run based on the example file [`assets/nf-params.yml`](https://github.com/NBISweden/biovat/blob/dev/assets/nf-params.yml) and fill out all relevant parameters. The example file points to the test dataset, so at least replace `input` (your samplesheet) and `fasta` (the reference genome FASTA file), and check `outdir` (the output directory). Then choose the pipeline stages you want to run (the `enable_*` parameters) and set the tool parameters; see [Configure parameters](configure.md#configure-parameters).
 
 To list all parameters and their defaults, run `pixi run help`, which runs `nextflow main.nf --help`.
 
@@ -58,7 +58,7 @@ pixi run nextflow main.nf \
    -params-file my-run-params.yml
 ```
 
-Choose a profile for your container engine or Conda, or an [institutional profile](configure-biovat/compute-resources.md#institutional-profiles) for your cluster; see [Configure compute resources](configure-biovat/compute-resources.md).
+Choose a profile for your container engine or Conda, or an [institutional profile](configure.md#institutional-profiles) for your cluster; see [Configure compute resources](configure.md#configure-compute-resources).
 
 > [!WARNING]
 > Provide pipeline parameters on the command line or with the Nextflow `-params-file` option. Custom config files, such as those given with the Nextflow [`-c`](run-biovat.md#-c) option, can be used for any configuration _**except for parameters**_.

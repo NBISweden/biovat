@@ -4,7 +4,7 @@
 
 ### Samplesheet
 
-You will need to create a samplesheet with information about the samples you would like to analyse before running the pipeline. Add it to the parameter file to specify its location (an [example parameter file](../../assets/nf-params.yml) has been provided with the pipeline) or use this parameter.
+You will need to create a samplesheet with information about the samples you would like to analyse before running the pipeline. Add it to the parameter file to specify its location (an [example parameter file](https://github.com/NBISweden/biovat/blob/dev/assets/nf-params.yml) has been provided with the pipeline) or use this parameter.
 
 ```bash
 --input '[path to samplesheet file]'
@@ -15,7 +15,7 @@ The samplesheet can have as many columns as you desire, however, it must contain
 The `sample` identifiers have to be the same when you have re-sequenced the same sample more than once e.g. to increase sequencing depth. Sequencing library IDs, flowcell IDs, and lane numbers are specified in the columns `library_id`,
 `flowcell_id`, and `lane`. Each combination of `sample`, `library_id`, `flowcell_id`, and `lane` has to be unique. When deduplication is enabled, alignments belonging to the same sample and library are first merged and deduplicated. If variant calling is enabled, libraries are further merged to sample level.
 
-A library is prepared for a single sequencing platform, so all read groups of a library must share the same `platform`. A sample may combine libraries from different platforms; these are merged per platform. Variant calling then calls each platform separately (see [Variant calling](parameters.md#variant-calling)), so such a sample appears in one VCF per platform.
+A library is prepared for a single sequencing platform, so all read groups of a library must share the same `platform`. A sample may combine libraries from different platforms; these are merged per platform. Variant calling then calls each platform separately (see [Variant calling](#variant-calling)), so such a sample appears in one VCF per platform.
 
 Only short-read platforms are currently processed. Long-read data (`ONT`, `PACBIO`) needs its own preprocessing path (QC, trimming, alignment and variant calling, without duplicate marking), which the pipeline doesn't provide yet, so long-read rows are excluded at the start of the run with a warning. A samplesheet with only long-read rows runs to completion but produces no alignments or variant calls.
 
@@ -56,7 +56,7 @@ S7,1,AEG588A7,2,ILLUMINA,,,/data/AEG588A7_S7_L002.cram,false
 | `index`       | Optional, with `alignment` only: the `.bai`, `.csi` or `.crai` index. BioVAT does not need it; the stage pipelines that start from alignments read it                                  |
 | `single_end`  | Required only when `alignment` is set: `true` for single-end data, `false` for paired-end. Not required for `fastq_1`/`fastq_2` rows - it's inferred from whether `fastq_2` is present |
 
-An [example samplesheet](../../assets/samplesheet.csv) has been provided with the pipeline.
+An [example samplesheet](https://github.com/NBISweden/biovat/blob/dev/assets/samplesheet.csv) has been provided with the pipeline.
 
 ### Sample metadata
 
@@ -74,7 +74,7 @@ S3,popB
 | `sample`     | Sample identifier, matching the `sample` column of `--input`. Each sample may appear only once |
 | `population` | Population identifier for grouping of samples. Required for every sample when used             |
 
-Providing `--sample_metadata` groups the samples by population in variant calling, which assumes Hardy-Weinberg equilibrium within but not across populations, and so requires a `population` for every sample in `--input`. It is used only by `--variant_caller bcftools_multisample` with `--enable_multiallelic_caller` (the default); the older consensus caller does not support population grouping. With any other caller (e.g., `gatk`) it is ignored with a warning, and it is also ignored when `--enable_variant_calling` is off. Samples listed in `--sample_metadata` but not in `--input` are ignored with a warning. An [example sample metadata sheet](../../assets/sample_metadata.csv) has been provided with the pipeline.
+Providing `--sample_metadata` groups the samples by population in variant calling, which assumes Hardy-Weinberg equilibrium within but not across populations, and so requires a `population` for every sample in `--input`. It is used only by `--variant_caller bcftools_multisample` with `--enable_multiallelic_caller` (the default); the older consensus caller does not support population grouping. With any other caller (e.g., `gatk`) it is ignored with a warning, and it is also ignored when `--enable_variant_calling` is off. Samples listed in `--sample_metadata` but not in `--input` are ignored with a warning. An [example sample metadata sheet](https://github.com/NBISweden/biovat/blob/dev/assets/sample_metadata.csv) has been provided with the pipeline.
 
 ### Reference genome
 
@@ -96,7 +96,7 @@ Alternatively, run `pixi run help`.
 
 ### Variant calling
 
-Variant calling runs when `--enable_variant_calling` is set (default `true`) and needs a `--fasta`. Alignments are first merged to one per sample and platform (see [Samplesheet input](input-data.md#samplesheet-input)). Variant calling is parallelised across [genome chunks](#genome-chunking), and the per-chunk VCFs are concatenated into one multi-sample VCF per sequencing platform, published as `07_variant_calls/<callset_prefix>.<platform>.<variant_caller>.vcf.gz` (e.g. `all_samples.ILLUMINA.gatk.vcf.gz`). Platforms are never called together: for example, a run with Illumina and IonTorrent data produces two VCFs, and a sample sequenced on both appears in each.
+Variant calling runs when `--enable_variant_calling` is set (default `true`) and needs a `--fasta`. Alignments are first merged to one per sample and platform (see [Samplesheet](#samplesheet)). Variant calling is parallelised across [genome chunks](#genome-chunking), and the per-chunk VCFs are concatenated into one multi-sample VCF per sequencing platform, published as `07_variant_calls/<callset_prefix>.<platform>.<variant_caller>.vcf.gz` (e.g. `all_samples.ILLUMINA.gatk.vcf.gz`). Platforms are never called together: for example, a run with Illumina and IonTorrent data produces two VCFs, and a sample sequenced on both appears in each.
 
 - `--variant_caller` selects the caller: `bcftools_multisample` (default; see [BCFtools multi-sample calling](#bcftools-multi-sample-calling)) or `gatk` (see [GATK](#gatk))
 - `--callset_prefix` (default `all_samples`) sets the file name prefix of the joint VCFs and their indexes; the platform and caller name are appended to it
@@ -113,7 +113,7 @@ Variant calling is parallelised over genome chunks. The reference is split into 
 
 Calls all samples together with `bcftools`, first computing genotype likelihoods from the alignments (`mpileup`), then calling genotypes from them (`call`).
 
-- `--sample_metadata` groups samples into populations during calling; see [Sample metadata](input-data.md#sample-metadata) and [`bcftools call`](#bcftools-call).
+- `--sample_metadata` groups samples into populations during calling; see [Sample metadata](#sample-metadata) and [`bcftools call`](#bcftools-call).
 
 ##### BCFtools mpileup
 
@@ -147,7 +147,7 @@ To learn how to provide additional arguments to a particular tool of the pipelin
 
 ## Configure compute resources
 
-This page describes how to configure the compute environment that BioVAT runs in: the software profiles, institutional profiles, resource requests, GPUs and containers. Select profiles with the Nextflow [`-profile`](../run-biovat.md#-profile) option and give custom config files with [`-c`](../run-biovat.md#-c).
+This page describes how to configure the compute environment that BioVAT runs in: the software profiles, institutional profiles, resource requests, GPUs and containers. Select profiles with the Nextflow [`-profile`](run-biovat.md#-profile) option and give custom config files with [`-c`](run-biovat.md#-c).
 
 ### Software profiles
 

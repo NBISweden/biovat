@@ -28,3 +28,4 @@ validation:
 
 markdown_extensions:
   - github-callouts
+  - md_in_html

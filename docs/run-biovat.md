@@ -1,5 +1,7 @@
 # Run BioVAT
 
+The pipeline can be run stage by stage as one pipeline, or each stage can be run on its own.
+
 ## Run the pipeline
 
 The typical command for running the pipeline is as follows:
@@ -24,17 +26,6 @@ work                # Directory containing the nextflow working files
 > [!WARNING]
 > Do not use `-c <file>` to specify parameters as this will result in errors. Custom config files specified with `-c` must only be used for [tuning process resource specifications](https://nf-co.re/docs/running/run-pipelines#configuring-pipelines), other infrastructural tweaks (such as output directories), or module arguments (args).
 
-### Reproducibility
-
-It is a good idea to use the same pipeline version when running the pipeline on your data. You can find the latest pipeline version on the [BioVAT releases page](https://github.com/NBISweden/biovat/releases) - numeric only (eg. `1.3.1`).
-
-The pipeline version number will be logged in reports when you run the pipeline, so that you'll know what you used when you look back in the future. For example, at the bottom of the MultiQC reports.
-
-To further assist in reproducibility, you can use share and reuse [parameter files](#running-the-pipeline) to repeat pipeline runs with the same settings without having to write out a command with every single parameter.
-
-> [!TIP]
-> If you wish to share your profile (such as upload as supplementary material for academic publications), make sure to NOT include cluster specific paths to files, nor institutional specific profiles.
-
 ## Run a pipeline stage on its own
 
 Every stage of BioVAT is also a pipeline in `pipelines/<stage>` that can be run alone: `read_qc`, `trim_reads`, `align_reads`, `ingest_bam_or_cram`, `alignment_qc`, `merge`, `mark_duplicates`, `call_variants` and `variant_qc`. Run `nextflow run pipelines/<stage> --help` for its parameters. A stage uses the same parameter names as BioVAT (`--enable_riker`, `--enable_cram_format` and so on), with these differences:
@@ -49,6 +40,19 @@ Every stage of BioVAT is also a pipeline in `pipelines/<stage>` that can be run 
 pixi run nextflow run pipelines/alignment_qc -profile docker --samplesheet alignments.csv --level sample --fasta reference.fasta -output-dir results
 ```
 
+After a stage pipeline has finished successfully, its `work` directory can be safely deleted, and when the next stage pipeline is run, it will create a new `work` directory. This setup is beneficial on systems with limited storage size.
+
+## Reproducibility
+
+It is a good idea to use the same pipeline version when running the pipeline on your data. You can find the latest pipeline version on the [BioVAT releases page](https://github.com/NBISweden/biovat/releases) - numeric only (eg. `1.3.1`).
+
+The pipeline version number will be logged in reports when you run the pipeline, so that you'll know what you used when you look back in the future. For example, at the bottom of the MultiQC reports.
+
+To further assist in reproducibility, you can use share and reuse [parameter files](#run-the-pipeline) to repeat pipeline runs with the same settings without having to write out a command with every single parameter.
+
+> [!TIP]
+> If you wish to share your profile (such as upload as supplementary material for academic publications), make sure to NOT include cluster specific paths to files, nor institutional specific profiles.
+
 ## Core Nextflow arguments
 
 > [!NOTE]
@@ -56,7 +60,7 @@ pixi run nextflow run pipelines/alignment_qc -profile docker --samplesheet align
 
 ### `-profile`
 
-Use this parameter to choose a configuration profile. Profiles can give configuration presets for different compute environments, for example the container engine (`docker`, `singularity`, `apptainer`, ...) or an institutional cluster. For all bundled profiles, institutional profiles and GPU profiles, see [Configure compute resources](configure-biovat/compute-resources.md).
+Use this parameter to choose a configuration profile. Profiles can give configuration presets for different compute environments, for example the container engine (`docker`, `singularity`, `apptainer`, ...) or an institutional cluster. For all bundled profiles, institutional profiles and GPU profiles, see [Configure compute resources](configure.md#configure-compute-resources).
 
 Note that multiple profiles can be loaded, for example: `-profile test,docker` - the order of arguments is important!
 They are loaded in sequence, so later profiles can overwrite earlier profiles.
@@ -71,7 +75,7 @@ You can also supply a run name to resume a specific run: `-resume [run-name]`. U
 
 Specify the path to a specific config file (this is a core Nextflow command). See the [nf-core website documentation](https://nf-co.re/usage/configuration) for more information.
 
-To change resource requests, request GPUs or use other containers with a custom config file, see [Configure compute resources](configure-biovat/compute-resources.md).
+To change resource requests, request GPUs or use other containers with a custom config file, see [Configure compute resources](configure.md#configure-compute-resources).
 
 ## Run in the background
 

@@ -11,7 +11,7 @@ This page describes the recommended way to contribute to BioVAT, based on genera
 ## Contribution quick start
 
 - Ensure you have Nextflow, nf-core tools, and nf-test installed. See the [nf-core/tools repository](https://github.com/nf-core/tools) for instructions. Alternatively, install pixi to be able to use the `pixi.toml` provided with the pipeline.
-- Check whether a GitHub [issue](https://github.com/NBISweden/biovat/issues) about your idea already exists. If an issue does not exist, create one based on the [issue template](https://github.com/NBISweden/biovat/.github/ISSUE_TEMPLATE) so that others are aware you are working on it. Tag the issue with the relevant label and milestone and assign yourself to the issue.
+- Check whether a GitHub [issue](https://github.com/NBISweden/biovat/issues) about your idea already exists. If an issue does not exist, create one based on the [issue template](https://github.com/NBISweden/biovat/tree/dev/.github/ISSUE_TEMPLATE) so that others are aware you are working on it. Tag the issue with the relevant label and milestone and assign yourself to the issue.
 - Create a branch from `dev`:
   - [Fork](https://help.github.com/en/github/getting-started-with-github/fork-a-repo) the BioVAT repository to your GitHub account and create the branch from `dev` in your fork.
   - If you have write access to the BioVAT repository, you can create the branch in the [BioVAT repository](https://github.com/NBISweden/biovat).
@@ -20,13 +20,13 @@ This page describes the recommended way to contribute to BioVAT, based on genera
 - [Lint](#lint-tests) your code with [nf-core/tools](https://github.com/nf-core/tools). See [Lint tests](#lint-tests) for more information.
 - Run and/or update tests. See [Testing](#testing) for more information.
 - Update relevant documentation within the `docs/` folder, update `nextflow_schema.json` by hand ([see Parameters](#parameters)), and add relevant references to `CITATIONS.md`.
-- Submit a pull request (PR) against the `dev` branch of the BioVAT repository using the [pull request template](https://github.com/NBISweden/biovat/.github/PULL_REQUEST_TEMPLATE.md) and request a code review from one of the main BioVAT contributors. External contributors open the PR from the branch in their fork.
+- Submit a pull request (PR) against the `dev` branch of the BioVAT repository using the [pull request template](https://github.com/NBISweden/biovat/blob/dev/.github/PULL_REQUEST_TEMPLATE.md) and request a code review from one of the main BioVAT contributors. External contributors open the PR from the branch in their fork.
 
 If you are not used to this workflow with Git, see the [GitHub documentation](https://help.github.com/en/github/collaborating-with-issues-and-pull-requests) or [Git resources](https://try.github.io/) for more information.
 
 ## Architecture decisions
 
-Significant architectural or process decisions for this pipeline are recorded as GitHub issues labelled [`ADR`](https://github.com/NBISweden/biovat/issues?q=is%3Aissue+label%3AADR), using the [ADR issue template](../.github/ISSUE_TEMPLATE/adr.yml).
+Significant architectural or process decisions for this pipeline are recorded as GitHub issues labelled [`ADR`](https://github.com/NBISweden/biovat/issues?q=is%3Aissue+label%3AADR), using the [ADR issue template](https://github.com/NBISweden/biovat/blob/dev/.github/ISSUE_TEMPLATE/adr.yml).
 See [#26](https://github.com/NBISweden/biovat/issues/26) for the discussion behind this convention.
 
 ## Testing
