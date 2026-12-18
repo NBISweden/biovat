@@ -151,3 +151,7 @@ If you use a new feature from core Nextflow, update the `pixi.toml` manifest fil
 ```bash
 pixi run nf-core pipelines bump-version --nextflow . <min_nf_version>
 ```
+
+### AI contribution guidelines
+
+TBA
