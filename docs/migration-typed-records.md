@@ -1,7 +1,3 @@
----
-title: Migration to typed records and pipeline composition
----
-
 # Migration to static types, records and pipeline composition
 
 This page describes the change from tuple-based processes and subworkflows to statically typed records, and from one monolithic workflow to stage pipelines that can run on their own and be composed with other pipelines. It is written for contributors who know the code from before this change.
@@ -164,7 +160,7 @@ Notes for each module:
 | `enable` (in `main.nf`)   | `record(raw_read_qc, trim, align, align_qc, mark_duplicates, variant_calling, variant_qc, cram_format, riker, qualimap)`                                                                  |
 | `requires` (in `main.nf`) | `record(merge_to_library, merge_to_sample, group_samples, dict, fai)`                                                                                                                     |
 
-`meta` is a record. Its keys are `library`, `flowcell`, `lane`, `pl`, `read_group`, `platform_unit` and `input_type`. The merge stage builds a new `meta` with only `library` and `pl`. At sample level `library` is `null`.
+`meta` is a record. Its keys are `library`, `flowcell`, `lane`, `pl`, `read_group` and `platform_unit`. The merge stage builds a new `meta` with only `library` and `pl`. At sample level `library` is `null`.
 
 Convert a Map to a record with `record(map)`. Join two record channels on `meta` with `a.join(b, by: 'meta')`. Combine a channel with a value channel with `ch.combine(value)`, then take both in the closure.
 
@@ -174,81 +170,73 @@ Each directory under `pipelines/` is a pipeline with a typed `params` block, an 
 
 ```groovy
 nextflow.enable.types = true
-
 //
 // Read QC pipeline
 //
-
 include { FASTQC          } from '../../modules/nf-core/fastqc/main'
 include { STAGE_HELP      } from '../../subworkflows/local/utils_stage_help/main'
 include { checkStageInput } from '../../subworkflows/local/utils_stage_help/main'
+include { readGroupMeta   } from '../../subworkflows/local/utils_nfcore_biovat_pipeline'
 include { sampleToRow     } from '../../subworkflows/local/utils_nfcore_biovat_pipeline'
-
-// A row of the BioVAT samplesheet
-record Sample {
-    sample     : String
-    library_id : String
-    flowcell_id: String
-    lane       : Integer
-    platform   : String
-    fastq_1    : Path?
-    fastq_2    : Path?
-    alignment  : Path?
-    single_end : Boolean?
-}
-
+include { MULTIQC_REPORT  } from '../../subworkflows/local/multiqc_report/main'
+include { paramsSummaryMap       } from 'plugin/nf-schema'
+include { paramsSummaryMultiqc   } from '../../subworkflows/nf-core/utils_nfcore_pipeline'
+include { Sample           } from '../../types/samplesheet'
 record Reads {
-    meta : Record     // sample information, requires read_group
+    id   : String     // sample name
+    meta : Record     // read group information, requires read_group
     reads: List<Path> // fastq files, in order
 }
-
 params {
     samplesheet: Channel<Sample>? // BioVAT samplesheet (CSV). Rows with an alignment instead of fastq files are skipped
     reads      : Channel<Reads>?  // alternative to the samplesheet: reads with their meta record, from a YAML or JSON file or a calling pipeline
-    help       : String? = null // true, or the name of a parameter to describe
+    enable_stage_multiqc       : Boolean = true // run MultiQC on the files of this stage. A calling pipeline that runs MultiQC on the files of all its stages sets it to false. multiqc_files is emitted either way
+    multiqc_config             : Path?
+    multiqc_title              : String?
+    multiqc_logo               : Path?
+    multiqc_methods_description: Path?
+    help       : String? = null
     help_full  : Boolean = false
 }
-
 workflow {
-
     main:
     STAGE_HELP(params.help, params.help_full, "${moduleDir}/nextflow_schema.json", 'nextflow run pipelines/read_qc --samplesheet samplesheet.csv')
     checkStageInput(params.samplesheet, params.reads, 'reads')
     reads = channel.empty()
     if ( params.samplesheet ) {
         reads = params.samplesheet
-            .filter { sample -> sample.fastq_1 != null }
-            .map { sample ->
-                def row = sampleToRow(sample)
-                record(meta: row.meta, reads: row.files)
-            }
+            // Every row is checked, including the ones this stage skips
+            .map { sample -> sampleToRow(sample) }
+            .filter { row -> row.meta.input_type == 'fastq' }
+            .map { row -> record(id: row.meta.sample, meta: readGroupMeta(row.meta), reads: row.files) }
     } else {
         reads = params.reads
     }
-
     fastqc = FASTQC(
-        reads.map { r -> record(id: r.id, meta: r.meta, reads: r.reads, fastqc_args: '--quiet', output_prefix: r.meta.read_group) }
+        reads.map { fastq -> record(id: fastq.id, meta: fastq.meta, reads: fastq.reads, fastqc_args: '--quiet', output_prefix: fastq.meta.read_group) }
     )
-
-    multiqc_files = fastqc.flatMap { out -> out.zip.toList() }
-
-    // MultiQC of this stage. A calling pipeline that runs MultiQC on the files of all its stages sets enable_stage_multiqc to false
+    multiqc_files = fastqc.flatMap { out -> out.zip }
+    // MultiQC and software versions of this stage
     multiqc  = channel.empty()
     versions = channel.empty()
     if ( params.enable_stage_multiqc ) {
-        report   = MULTIQC_REPORT(multiqc_files, params.multiqc_config, params.multiqc_logo, params.multiqc_title, params.multiqc_methods_description, paramsSummaryMultiqc(paramsSummaryMap(workflow, parameters_schema: "${moduleDir}/nextflow_schema.json")))
+        report   = MULTIQC_REPORT(
+            multiqc_files,
+            params.multiqc_config,
+            params.multiqc_logo,
+            params.multiqc_title,
+            params.multiqc_methods_description,
+            paramsSummaryMultiqc(paramsSummaryMap(parameters_schema: "${moduleDir}/nextflow_schema.json"))
+        )
         multiqc  = channel.empty().mix(report.multiqc)
         versions = report.versions
     }
-
     publish:
-    fastqc        = fastqc                                         // record(meta, html, zip)
+    fastqc        = fastqc                                         // record(id, meta, html, zip)
     multiqc_files = multiqc_files
     multiqc       = multiqc                                        // record(meta, report, data, plots)
     versions      = versions
-
 }
-
 output {
     fastqc       : Channel<Record> { path 'fastqc' }
     multiqc_files: Channel<Path> {
@@ -340,7 +328,7 @@ The samplesheet has two routes:
 - `--input samplesheet.csv` is a path. nf-schema validates the file against `assets/schema_input.json`, as before.
 - `samplesheet: Channel<Sample>?` is a channel param for a pipeline that includes BioVAT. `Sample` has the columns of the samplesheet. Nextflow converts each row to the record, so empty cells are `null`.
 
-The sample metadata sheet (`--sample_metadata`, a path validated against `assets/schema_sample_metadata.json`) is read the same way and passed to `call_variants` as a channel of `record(id, population)`.
+The sample metadata sheet (`--sample_metadata`, a path validated against `assets/schema_sample_metadata.json`) is read the same way and passed to `call_variants` as a channel of `record(sample, population)`.
 
 Give one of them. Both routes go through the same row checks (`validateSamplesheetRows`): a library must not mix platforms and merge groups must agree on `single_end`, the sample metadata must be consistent with the samplesheet, stages that consume alignments need an alignment source, variant calling needs ILLUMINA data, and a reference has to be given when a step needs it. The rows are collected, checked, and only then released to the stages.
 
@@ -472,7 +460,6 @@ Outputs are the same as before for the test profile. The differences are:
 - The MultiQC pipeline uses `collectFile`, which the linter discourages in typed code.
 - The published outputs are still one channel per tool, to keep the published directory layout of `dev`. Joining the outputs of a stage into one wide record per sample would be cleaner for composition, and is a follow-up.
 - `groupKey` early release of the variant calling chunks has no typed equivalent, so concatenation waits for every chunk. There is one callset group, so this only changes when the concatenation starts.
-- A stage that needs the fai index (Riker, CRAM) takes it as a param. A stage run on its own does not create it.
 
 ## How to add a module or a stage
 

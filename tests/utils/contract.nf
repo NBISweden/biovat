@@ -84,20 +84,20 @@ def docNamesDiff(project_dir, other_flags) {
     return problems
 }
 
-// The columns of the samplesheet: assets/schema_input.json is the source. The column table of docs/usage.md lists the
-// same columns, the example header of the README and docs/usage.md uses only them, and the Sample record of
+// The columns of the samplesheet: assets/schema_input.json is the source. The column table of docs/configure-biovat/input-data.md lists the
+// same columns, the example header of the README and docs/configure-biovat/input-data.md uses only them, and the Sample record of
 // types/samplesheet.nf has no other fields. record_not_in_schema lists the columns the record leaves out on purpose
 def samplesheetColumnsDiff(project_dir, record_not_in_schema) {
     def problems = []
     def schema = new groovy.json.JsonSlurper().parseText(new File("${project_dir}/assets/schema_input.json").text)
     def columns = schema.items.properties.keySet() as List
-    def usage = new File("${project_dir}/docs/usage.md").text
+    def usage = new File("${project_dir}/docs/configure-biovat/input-data.md").text
     def table = (usage =~ /(?m)^\| `(\w+)`\s*\|/).collect { match -> match[1] }
     def first_table = table.takeWhile { column -> column != 'population' }
     if ( (first_table as Set) != (columns as Set) ) {
-        problems << "docs/usage.md lists the columns ${first_table} and assets/schema_input.json has ${columns}".toString()
+        problems << "docs/configure-biovat/input-data.md lists the columns ${first_table} and assets/schema_input.json has ${columns}".toString()
     }
-    [ 'README.md', 'docs/usage.md' ].each { path ->
+    [ 'README.md', 'docs/configure-biovat/input-data.md' ].each { path ->
         def header = (new File("${project_dir}/${path}").text =~ /(?m)^(sample,library_id,[\w,]+)$/).collect { match -> match[1].split(',') as List }
         header.each { sheet_columns ->
             def unknown = sheet_columns - columns

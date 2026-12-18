@@ -1,0 +1,31 @@
+site_name: BioVAT
+repo_url: https://github.com/nbisweden/biovat
+edit_uri: https://github.com/nbisweden/biovat/tree/documentation/docs
+repo_name: nbisweden/biovat
+
+nav:
+  - Home: README.md
+  - Quickstart: usage.md
+  - Install: install.md
+  - Configure: configure.md
+  - Run: run-biovat.md
+  - Output: output.md
+  - Contribute: CONTRIBUTING.md
+
+theme:
+  name: readthedocs
+  highlightjs: true
+  hljs_languages:
+    - yaml
+    - groovy
+    - csv
+
+validation:
+  omitted_files: warn
+  absolute_links: warn
+  unrecognized_links: warn
+  anchors: warn
+
+markdown_extensions:
+  - github-callouts
+  - md_in_html
