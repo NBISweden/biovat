@@ -7,8 +7,10 @@ Here, input and output options are specified, the pipeline stages are selected, 
 For a full list of available parameters and their defaults, run:
 
 ```bash
-nextflow main.nf --help
+pixi run nextflow main.nf --help
 ```
+
+Alternatively, run `pixi run help`.
 
 ### Variant calling
 

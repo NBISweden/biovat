@@ -1,42 +1,26 @@
-# BioVAT contributing guidelines
+# Contributing guidelines
 
 Thanks for taking an interest in improving BioVAT!
 
 This page describes the recommended way to contribute to BioVAT, based on general recommendations for nf-core pipelines, including:
 
-- [Contribution quick start for BioVAT project members](#contribution-quick-start-for-biovat-project-members)
-- [Contribution quick start for external contributions](#contribution-quick-start-for-external-contributions)
+- [Contribution quick start](#contribution-quick-start)
 - [Architecture decisions](#architecture-decisions)
 - [Pipeline contribution conventions](#pipeline-contribution-conventions)
 
-## Contribution quick start for BioVAT project members
-
-To contribute code to the pipeline:
+## Contribution quick start
 
 - Ensure you have Nextflow, nf-core tools, and nf-test installed. See the [nf-core/tools repository](https://github.com/nf-core/tools) for instructions. Alternatively, install pixi to be able to use the `pixi.toml` provided with the pipeline.
 - Check whether a GitHub [issue](https://github.com/NBISweden/biovat/issues) about your idea already exists. If an issue does not exist, create one based on the [issue template](https://github.com/NBISweden/biovat/.github/ISSUE_TEMPLATE) so that others are aware you are working on it. Tag the issue with the relevant label and milestone and assign yourself to the issue.
-- Create a branch from `dev` and make your changes following [pipeline conventions](#pipeline-contribution-conventions) (if applicable) and [our Nextflow best practice recommendations](https://nbisweden.github.io/Training-Tech-shorts/posts/2025-12-11-nextflow-best-practices/)
+- Create a branch from `dev`:
+  - [Fork](https://help.github.com/en/github/getting-started-with-github/fork-a-repo) the BioVAT repository to your GitHub account and create the branch from `dev` in your fork.
+  - If you have write access to the BioVAT repository, you can create the branch in the [BioVAT repository](https://github.com/NBISweden/biovat).
+- Make your changes following [pipeline conventions](#pipeline-contribution-conventions) (if applicable) and [our Nextflow best practice recommendations](https://nbisweden.github.io/Training-Tech-shorts/posts/2025-12-11-nextflow-best-practices/).
 - To fix major bugs, name your branch `patch` and follow the [patch release](#patch-release) process.
-- [Lint](#lint-tests) your code with [nf-core/tools](https://github.com/nf-core/tools).
+- [Lint](#lint-tests) your code with [nf-core/tools](https://github.com/nf-core/tools). See [Lint tests](#lint-tests) for more information.
 - Run and/or update tests. See [Testing](#testing) for more information.
 - Update relevant documentation within the `docs/` folder, update `nextflow_schema.json` by hand ([see Parameters](#parameters)), and add relevant references to `CITATIONS.md`.
-- Submit a pull request (PR) against the `dev` branch using the [pull request template](https://github.com/NBISweden/biovat/.github/PULL_REQUEST_TEMPLATE.md) and request a code review from one of the main BioVAT contributors.
-
-If you are not used to this workflow with Git, see the [GitHub documentation](https://help.github.com/en/github/collaborating-with-issues-and-pull-requests) or [Git resources](https://try.github.io/) for more information.
-
-## Contribution quick start for external contributions
-
-To contribute code to the pipeline:
-
-- Ensure you have Nextflow, nf-core tools, and nf-test installed. See the [nf-core/tools repository](https://github.com/nf-core/tools) for instructions. Alternatively, install pixi to be able to use the `pixi.toml` provided with the pipeline.
-- Check whether a GitHub [issue](https://github.com/NBISweden/biovat/issues) about your idea already exists. If an issue does not exist, create one based on the [issue template](https://github.com/NBISweden/biovat/.github/ISSUE_TEMPLATE) so that others are aware you are working on it. Tag the issue with the relevant label and assign yourself to the issue.
-- [Fork](https://help.github.com/en/github/getting-started-with-github/fork-a-repo) the [BioVAT repository](https://github.com/NBISweden/biovat) to your GitHub account.
-- Create a branch on your forked repository and make your changes following [pipeline conventions](#pipeline-contribution-conventions) (if applicable) and [our Nextflow best practice recommendations](https://nbisweden.github.io/Training-Tech-shorts/posts/2025-12-11-nextflow-best-practices/).
-- To fix major bugs, name your branch `patch` and follow the [patch release](#patch-release) process.
-- [Lint](#lint-tests) your code with [nf-core/tools](https://github.com/nf-core/tools).
-- Run and/or update tests. See [Testing](#testing) for more information.
-- Update relevant documentation within the `docs/` folder, update `nextflow_schema.json` by hand ([see Parameters](#parameters)), and add relevant references to `CITATIONS.md`.
-- Submit a pull request (PR) against the `dev` branch and request a review.
+- Submit a pull request (PR) against the `dev` branch of the BioVAT repository using the [pull request template](https://github.com/NBISweden/biovat/.github/PULL_REQUEST_TEMPLATE.md) and request a code review from one of the main BioVAT contributors. External contributors open the PR from the branch in their fork.
 
 If you are not used to this workflow with Git, see the [GitHub documentation](https://help.github.com/en/github/collaborating-with-issues-and-pull-requests) or [Git resources](https://try.github.io/) for more information.
 
@@ -51,14 +35,14 @@ Once you have made your changes, run the pipeline with nf-test to test them loca
 For additional information, use the `--verbose` flag to view the Nextflow console log output.
 
 ```bash
-nf-test test tests/default.nf.test --profile=+docker
+pixi run nf-test test tests/default.nf.test --profile=+docker
 ```
 
 If you have added new functionality, ensure you update the test assertions in the `.nf.test` files in the `tests/` directory.
 Update the snapshots with the following command:
 
 ```bash
-nf-test test tests/default.nf.test --profile=+docker --update-snapshot --verbose
+pixi run nf-test test tests/default.nf.test --profile=+docker --update-snapshot --verbose
 ```
 
 When you create a pull request with changes, GitHub Actions will run automatic tests.
@@ -68,12 +52,13 @@ Two types of tests are typically run:
 
 ### Lint tests
 
-We are following [nf-core guidelines](https://nf-co.re/docs/specifications/overview).
-To implement these, run linting with nf-core/tools:
+Lint all Nextflow scripts and config files, excluding the pixi environment:
 
 ```bash
-nf-core pipelines lint <pipeline_directory>
+pixi run nextflow lint . -exclude .pixi
 ```
+
+Alternatively, run `pixi run lint`.
 
 If you encounter failures or warnings, follow the linked documentation printed to screen.
 For more information about linting tests, see [nf-core/tools API documentation](https://nf-co.re/docs/nf-core-tools/api_reference/latest/pipeline_lint_tests/actions_awsfulltest).
@@ -81,8 +66,19 @@ For more information about linting tests, see [nf-core/tools API documentation](
 GitHub Actions will run prek to ensure the code is formatted accordingly. Run prek locally to ensure consistent code formatting:
 
 ```bash
-prek run --all-files --show-diff-on-failure --color=always
+pixi run prek run --all-files --show-diff-on-failure --color=always
 ```
+
+Alternatively, run `pixi run lint-prek`.
+
+To implement [nf-core guidelines](https://nf-co.re/docs/specifications/overview), run linting with nf-core/tools:
+
+```bash
+pixi run nf-core pipelines lint <pipeline_directory>
+```
+
+Alternatively, run `pixi run lint-pipeline`.
+
 
 ### Pipeline tests
 
@@ -101,6 +97,9 @@ These tests will be run with the latest available version of Nextflow and the mi
 - Open a Pull Request from `patch` directly to `main` with the changes.
 
 ## Pipeline contribution conventions
+
+> [!WARNING]
+> This section is under construction and needs updating since the pipeline was migrated to static types, records and pipeline composition.
 
 We are following nf-core guidelines to write code and other contributions to make the BioVAT code and processing logic more understandable for new contributors and to ensure quality.
 
@@ -150,8 +149,8 @@ Values assigned within these labels can be dynamically passed to a tool using th
 
 ### Nextflow version bumping
 
-If you use a new feature from core Nextflow, bump the minimum required Nextflow version in the pipeline with:
+If you use a new feature from core Nextflow, update the `pixi.toml` manifest file and bump the minimum required Nextflow version in the pipeline with:
 
 ```bash
-nf-core pipelines bump-version --nextflow . <min_nf_version>
+pixi run nf-core pipelines bump-version --nextflow . <min_nf_version>
 ```

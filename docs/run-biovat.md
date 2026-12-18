@@ -1,12 +1,16 @@
+# Run BioVAT
+
 ## Run the pipeline
 
 The typical command for running the pipeline is as follows:
 
 ```bash
-nextflow run NBISweden/biovat -params-file assets/nf-params.yml -profile docker -r 0.0.1
+pixi run nextflow main.nf \
+   -profile <docker/singularity/apptainer/conda/...> \
+   -params-file my-run-params.yml
 ```
 
-This will launch the pipeline (version 0.0.1) with the `docker` configuration profile. Pipeline settings and parameters are applied as specified in `assets/nf-params.yml` as described above. See below for more information about profiles and reproducibility.
+This will launch the pipeline with one of the configuration profiles. Pipeline settings and parameters are applied as specified in `assets/nf-params.yml` as described above. See below for more information about profiles and reproducibility.
 
 Note that the pipeline will create the following files in your working directory:
 
@@ -22,16 +26,14 @@ work                # Directory containing the nextflow working files
 
 ### Reproducibility
 
-It is a good idea to specify the pipeline version when running the pipeline on your data. This ensures that a specific version of the pipeline code and software are used when you run your pipeline. If you keep using the same tag, you'll be running the same version of the pipeline, even if there have been changes to the code since.
+It is a good idea to use the same pipeline version when running the pipeline on your data. You can find the latest pipeline version on the [BioVAT releases page](https://github.com/NBISweden/biovat/releases) - numeric only (eg. `1.3.1`). 
 
-First, go to the [BioVAT releases page](https://github.com/NBISweden/biovat/releases) and find the latest pipeline version - numeric only (eg. `1.3.1`). Then specify this when running the pipeline with `-r` (one hyphen) - eg. `-r 1.3.1`. Of course, you can switch to another version by changing the number after the `-r` flag.
-
-This version number will be logged in reports when you run the pipeline, so that you'll know what you used when you look back in the future. For example, at the bottom of the MultiQC reports.
+The pipeline version number will be logged in reports when you run the pipeline, so that you'll know what you used when you look back in the future. For example, at the bottom of the MultiQC reports.
 
 To further assist in reproducibility, you can use share and reuse [parameter files](#running-the-pipeline) to repeat pipeline runs with the same settings without having to write out a command with every single parameter.
 
 > [!TIP]
-> If you wish to share such profile (such as upload as supplementary material for academic publications), make sure to NOT include cluster specific paths to files, nor institutional specific profiles.
+> If you wish to share your profile (such as upload as supplementary material for academic publications), make sure to NOT include cluster specific paths to files, nor institutional specific profiles.
 
 ## Run a pipeline stage on its own
 
@@ -44,7 +46,7 @@ Every stage of BioVAT is also a pipeline in `pipelines/<stage>` that can be run 
 - `merge` runs only at the level specified by `--level` (default `library`). It warns when no group has more than one alignment, and when unmerged libraries are found but `--level sample` is set.
 
 ```bash
-nextflow run pipelines/alignment_qc -profile docker --samplesheet alignments.csv --level sample --fasta reference.fasta -output-dir results
+pixi run nextflow run pipelines/alignment_qc -profile docker --samplesheet alignments.csv --level sample --fasta reference.fasta -output-dir results
 ```
 
 ## Core Nextflow arguments

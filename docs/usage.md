@@ -1,51 +1,70 @@
-# Quickstart
+# Quick start
 
-This page gives a short overview of how to get, configure and run BioVAT.
+## Local or HPC installation
 
-## 1. Install the requirements
+1. [Install Pixi](https://pixi.sh/latest/installation/): `curl -fsSL https://pixi.sh/install.sh | sh`
+2. Clone the BioVAT repository: `git clone https://github.com/NBISweden/biovat.git`
+3. Run `cd biovat && pixi install`
 
-BioVAT requires Nextflow 26.10.0 or later. We highly recommend Docker or Apptainer/Singularity containers for full reproducibility; Conda is also supported. See [Requirements](setup.md#requirements).
+## Verify your setup
 
-## 2. Test your setup
+- To run a test with the provided test dataset using Docker: `pixi run test-docker`
+- Or using Singularity: `pixi run test-singularity`
+- Or using Conda: `pixi run test-conda`
 
-The `test` profile includes a test dataset and needs no other parameters:
+See [Verify your setup](installation.md#verify-your-setup).
 
-```bash
-nextflow run NBISweden/biovat -profile test,docker
-```
+## Run BioVAT with your own data
 
-Replace `docker` with the profile of your container engine or Conda; see [Software profiles](configure-biovat/compute-resources.md#software-profiles).
+### Prepare a samplesheet
 
-## 3. Prepare a samplesheet
+Prepare a samplesheet with your input data that looks as follows:
 
-Each row describes one sequencing run of a sample library on a flowcell lane, with either raw reads (`fastq_1`, `fastq_2`) or an already-aligned BAM/CRAM file (`alignment`, together with `single_end`):
+`samplesheet.csv`:
 
-```
+```csv
 sample,library_id,flowcell_id,lane,platform,fastq_1,fastq_2,alignment,single_end
-S1,1,AEG588A1,2,ILLUMINA,/data/AEG588A1_S1_L002_R1_001.fastq.gz,/data/AEG588A1_S1_L002_R2_001.fastq.gz,,
-S7,1,AEG588A7,2,ILLUMINA,,,/data/AEG588A7_S7_L002.cram,false
+SAMPLE_1,1,AEG588A1,2,ILLUMINA,/path/to/AEG588A1_S1_L002_R1_001.fastq.gz,/path/to/AEG588A1_S1_L002_R2_001.fastq.gz,,
+SAMPLE_2,1,AEG588A2,2,ILLUMINA,,,/path/to/AEG588A2_S2_L002.bam,false
 ```
 
-See [Samplesheet input](configure-biovat/input-data.md#samplesheet-input) for all columns and rules. Optionally, group samples into populations for variant calling with a [sample metadata](configure-biovat/input-data.md#sample-metadata) sheet.
+Each row represents a set of paired-end FASTQ files generated from a specific sample library and run on a specific flowcell lane. A row can instead supply an already-aligned BAM/CRAM file via the `alignment` column, in which case `single_end` must also be set. See [Samplesheet](configure-biovat/input-data.md#samplesheet) for all columns and rules, and the example sheet [`assets/samplesheet.csv`](../assets/samplesheet.csv).
 
-## 4. Create a parameter file
+### Optional: prepare a sample metadata sheet
 
-Copy the example parameter file [`assets/nf-params.yml`](../assets/nf-params.yml) and set at least `input` (your samplesheet), `fasta` (the reference genome) and `outdir`. Then choose the pipeline stages you want to run and set the tool parameters. See [Configure parameters](configure-biovat/parameters.md). To list all parameters and their defaults, run:
+Per-sample information, such as population, goes in a separate samplesheet with one row per sample, passed via `--sample_metadata`. When provided with variant calling enabled and `--variant_caller bcftools_multisample`, samples are grouped into populations for variant calling; see [Sample metadata](configure-biovat/input-data.md#sample-metadata) and the example sheet [`assets/sample_metadata.csv`](../assets/sample_metadata.csv).
+
+`sample_metadata.csv`:
+
+```csv
+sample,population
+SAMPLE_1,popA
+SAMPLE_2,popB
+```
+
+### Create a parameter file
+
+Create a parameter file for your run based on the example file [`assets/nf-params.yml`](../assets/nf-params.yml) and fill out all relevant parameters. The example file points to the test dataset, so at least replace `input` (your samplesheet) and `fasta` (the reference genome FASTA file), and check `outdir` (the output directory). Then choose the pipeline stages you want to run (the `enable_*` parameters) and set the tool parameters; see [Configure parameters](configure-biovat/parameters.md).
+
+To list all parameters and their defaults, run `pixi run help`, which runs `nextflow main.nf --help`.
+
+### Run the pipeline
+
+From the `biovat` directory, run:
 
 ```bash
-nextflow main.nf --help
+pixi run nextflow main.nf \
+   -profile <docker/singularity/apptainer/conda/...> \
+   -params-file my-run-params.yml
 ```
 
-## 5. Run the pipeline
+Choose a profile for your container engine or Conda, or an [institutional profile](configure-biovat/compute-resources.md#institutional-profiles) for your cluster; see [Configure compute resources](configure-biovat/compute-resources.md).
 
-Run BioVAT with your parameter file, a profile and a pipeline version:
+> [!WARNING]
+> Provide pipeline parameters on the command line or with the Nextflow `-params-file` option. Custom config files, such as those given with the Nextflow [`-c`](run-biovat.md#-c) option, can be used for any configuration _**except for parameters**_.
 
-```bash
-nextflow run NBISweden/biovat -params-file my-params.yml -profile docker -r 0.0.1
-```
+To restart a run from where it stopped, add [`-resume`](run-biovat.md#-resume). To run a single stage of the pipeline, see [Run a pipeline stage on its own](run-biovat.md#run-a-pipeline-stage-on-its-own).
 
-Provide parameters with `-params-file` or on the command line, not with `-c`, and replace `docker` with with the profile of your container engine, Conda, or your institutional profile. See [Running the pipeline](run-biovat.md#running-the-pipeline), [Reproducibility](run-biovat.md#reproducibility) and [Configure compute resources](configure-biovat/compute-resources.md). To run a single stage of the pipeline, see [Running a stage on its own](run-biovat.md#running-a-stage-on-its-own). To restart a run from where it stopped, add [`-resume`](run-biovat.md#-resume).
+### Look at the results
 
-## 6. Look at the results
-
-The results are written to `results` per default, intermediate output files can be found in `work`. See [Output](output.md) for a description of the results and how to interpret them.
+The results are written to the directory set with `outdir`, and intermediate files to the Nextflow `work` directory in the directory you launched the pipeline from; see [Run the pipeline](run-biovat.md#run-the-pipeline). See [Output](output.md) for a description of the results and how to interpret them.

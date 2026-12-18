@@ -6,17 +6,14 @@ repo_name: nbisweden/biovat
 nav:
   - Home: README.md
   - Quickstart: usage.md
-  - Install: setup.md
+  - Install: installation.md
   - Configure:
       - Input data: configure-biovat/input-data.md
       - Parameters: configure-biovat/parameters.md
       - Compute resources: configure-biovat/compute-resources.md
-  - Run:
-      - run-biovat.md
-      - Output: output.md
-  - Contribute:
-      - Guidelines: CONTRIBUTING.md
-      - Migration to typed records and pipeline composition: migration-typed-records.md
+  - Run: run-biovat.md
+  - Output: output.md
+  - Contribute: CONTRIBUTING.md
 
 theme:
   name: readthedocs
