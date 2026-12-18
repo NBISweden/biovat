@@ -12,9 +12,7 @@ This page describes the recommended way to contribute to BioVAT, based on genera
 
 - Ensure you have Nextflow, nf-core tools, and nf-test installed. See the [nf-core/tools repository](https://github.com/nf-core/tools) for instructions. Alternatively, install pixi to be able to use the `pixi.toml` provided with the pipeline.
 - Check whether a GitHub [issue](https://github.com/NBISweden/biovat/issues) about your idea already exists. If an issue does not exist, create one based on the [issue template](https://github.com/NBISweden/biovat/tree/dev/.github/ISSUE_TEMPLATE) so that others are aware you are working on it. Tag the issue with the relevant label and milestone and assign yourself to the issue.
-- Create a branch from `dev`:
-  - [Fork](https://help.github.com/en/github/getting-started-with-github/fork-a-repo) the BioVAT repository to your GitHub account and create the branch from `dev` in your fork.
-  - If you have write access to the BioVAT repository, you can create the branch in the [BioVAT repository](https://github.com/NBISweden/biovat).
+- [Fork](https://help.github.com/en/github/getting-started-with-github/fork-a-repo) the BioVAT repository to your GitHub account and create the branch from `dev` in your fork. If you have write access to the BioVAT repository, create the branch in the [BioVAT repository](https://github.com/NBISweden/biovat).
 - Make your changes following [pipeline conventions](#pipeline-contribution-conventions) (if applicable) and [our Nextflow best practice recommendations](https://nbisweden.github.io/Training-Tech-shorts/posts/2025-12-11-nextflow-best-practices/).
 - To fix major bugs, name your branch `patch` and follow the [patch release](#patch-release) process.
 - [Lint](#lint-tests) your code with [nf-core/tools](https://github.com/nf-core/tools). See [Lint tests](#lint-tests) for more information.
