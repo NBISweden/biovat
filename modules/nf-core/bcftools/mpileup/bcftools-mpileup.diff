@@ -13,7 +13,7 @@ Changes in 'bcftools/mpileup/main.nf':
      label 'process_medium'
  
      conda "${moduleDir}/environment.yml"
-@@ -10,83 +9,98 @@
+@@ -10,83 +9,96 @@
          ? 'https://community-cr-prod.seqera.io/docker/registry/v2/blobs/sha256/91/914b9b38bbfa22c458ceee6c578fd3d70ee1bffc33d3a064b0663ed4944e7872/data'
          : 'community.wave.seqera.io/library/bcftools_htslib:1.25--130aa7603bf3bf5c'}"
  
@@ -54,8 +54,7 @@ Changes in 'bcftools/mpileup/main.nf':
 +        meta: meta,
 +        vcf: file("${task.ext.prefix}.{bcf,vcf}{,.gz}"),
 +        index: file("${task.ext.prefix}.*.{tbi,csi}", optional: true),
-+        stats: file("*stats.txt"),
-+        mpileup: file("*.mpileup.gz", optional: true)
++        mpileup: file("*.mpileup.bcf", optional: true)
 +    )
  
 -    when:
@@ -73,8 +72,9 @@ Changes in 'bcftools/mpileup/main.nf':
 -    def intervals_mpileup_cmd = intervals_mpileup ? "-T ${intervals_mpileup}" : ""
 -    def intervals_call_cmd = intervals_call ? "-T ${intervals_call}" : ""
 -    def extension = args3.contains("--output-type b") || args3.contains("-Ob")
-+    def mpileup = save_mpileup ? "| tee ${task.ext.prefix}.mpileup" : ""
-+    def bgzip_mpileup = save_mpileup ? "bgzip ${task.ext.prefix}.mpileup" : ""
++    // The saved mpileup is a compressed BCF, as in BCFTOOLS_MPILEUP_MULTISAMPLE
++    def mpileup = save_mpileup ? "| tee ${task.ext.prefix}.mpileup.u.bcf" : ""
++    def compress_mpileup = save_mpileup ? "bcftools view --output-type b --output ${task.ext.prefix}.mpileup.bcf ${task.ext.prefix}.mpileup.u.bcf && rm ${task.ext.prefix}.mpileup.u.bcf" : ""
 +    // -R (regions) uses the alignment index to read only the chunk. -T would read the whole alignment for every chunk
 +    def intervals_mpileup_cmd = intervals_mpileup ? "-R ${intervals_mpileup}" : ""
 +    def extension = task.ext.args3.contains("--output-type b") || task.ext.args3.contains("-Ob")
@@ -97,6 +97,7 @@ Changes in 'bcftools/mpileup/main.nf':
          mpileup \\
          --fasta-ref ${fasta} \\
 -        ${args} \\
++        --output-type u \\
 +        ${task.ext.args} \\
          ${bam} \\
          ${intervals_mpileup_cmd} \\
@@ -107,10 +108,10 @@ Changes in 'bcftools/mpileup/main.nf':
 -        | bcftools view --output-file ${prefix}.${extension} ${args3}
 +        | bcftools view --output-file ${task.ext.prefix}.${extension} ${task.ext.args3}
  
-     ${bgzip_mpileup}
- 
+-    ${bgzip_mpileup}
+-
 -    bcftools stats ${prefix}.${extension} > ${prefix}.bcftools_stats.txt
-+    bcftools stats ${task.ext.prefix}.${extension} > ${task.ext.prefix}.bcftools_stats.txt
++    ${compress_mpileup}
      """
  
      stub:
@@ -143,11 +144,10 @@ Changes in 'bcftools/mpileup/main.nf':
 -    def create_index = extension.endsWith(".gz") && index.matches("csi|tbi") ? "touch ${prefix}.${extension}.${index}" : ""
 -    def create_mpileup = save_mpileup ? "echo '' | gzip > ${prefix}.mpileup.gz" : ""
 +    def create_index = extension.endsWith(".gz") && (index_extension in ["csi", "tbi"]) ? "touch ${task.ext.prefix}.${extension}.${index_extension}" : ""
-+    def create_mpileup = save_mpileup ? "echo '' | gzip > ${task.ext.prefix}.mpileup.gz" : ""
++    def create_mpileup = save_mpileup ? "touch ${task.ext.prefix}.mpileup.bcf" : ""
      """
 -    touch ${prefix}.bcftools_stats.txt
 -    ${create_cmd} ${prefix}.${extension}
-+    touch ${task.ext.prefix}.bcftools_stats.txt
 +    ${create_cmd} ${task.ext.prefix}.${extension}
      ${create_index}
      ${create_mpileup}
@@ -199,7 +199,7 @@ Changes in 'bcftools/mpileup/meta.yml':
      - fasta:
          type: file
          description: FASTA reference file
-@@ -53,48 +50,73 @@
+@@ -53,52 +50,63 @@
          description: FASTA reference file index
          pattern: "*.fai"
          ontologies: []
@@ -258,9 +258,10 @@ Changes in 'bcftools/mpileup/meta.yml':
            type: file
            description: VCF file index
            pattern: "*.{tbi,csi}"
+-  stats:
+-    - - meta:
 +          ontologies: []
-   stats:
--    - - meta:
++  mpileup:
 +    - - id:
 +          type: string
 +          description: Identifier of the sample, used for the default output prefix
@@ -269,33 +270,34 @@ Changes in 'bcftools/mpileup/meta.yml':
            description: |
 -            Groovy Map containing sample information
 -            e.g. [ id:'test', single_end:false ]
+-      - "*stats.txt":
 +            Optional Groovy Map with sample metadata, passed through to the output.
 +            It is not used by the module itself.
-       - "*stats.txt":
++      - "*.mpileup.bcf":
            type: file
-           description: Text output file containing stats
-           pattern: "*{stats.txt}"
+-          description: Text output file containing stats
+-          pattern: "*{stats.txt}"
+-          ontologies: []
+-  mpileup:
+-    - - meta:
+-          type: map
+-          description: |
+-            Groovy Map containing sample information
+-            e.g. [ id:'test', single_end:false ]
+-      - "*.mpileup.gz":
+-          type: file
+-          description: mpileup gzipped output for all positions
+-          pattern: "{*.mpileup.gz}"
++          description: mpileup compressed BCF output for all positions
++          pattern: "{*.mpileup.bcf}"
            ontologies: []
-   mpileup:
--    - - meta:
-+    - - id:
-+          type: string
-+          description: Identifier of the sample, used for the default output prefix
-+      - meta:
-           type: map
-           description: |
--            Groovy Map containing sample information
--            e.g. [ id:'test', single_end:false ]
-+            Optional Groovy Map with sample metadata, passed through to the output.
-+            It is not used by the module itself.
-       - "*.mpileup.gz":
-           type: file
-           description: mpileup gzipped output for all positions
+   versions_bcftools:
+     - - ${task.process}:
 
 Changes in 'bcftools/mpileup/tests/main.nf.test':
 --- modules/nf-core/bcftools/mpileup/tests/main.nf.test
 +++ modules/nf-core/bcftools/mpileup/tests/main.nf.test
-@@ -8,269 +8,86 @@
+@@ -8,269 +8,85 @@
      tag "modules_nfcore"
      tag "bcftools"
      tag "bcftools/mpileup"
@@ -357,7 +359,6 @@ Changes in 'bcftools/mpileup/tests/main.nf.test':
 +                { assert out.id == 'test' },
 +                { assert path(out.vcf).fileName.toString() == 'test.vcf.gz' },
 +                { assert path(out.index).fileName.toString() == 'test.vcf.gz.csi' },
-+                { assert path(out.stats).fileName.toString() == 'test.bcftools_stats.txt' },
 +                { assert out.mpileup == null },
 +                // the sample column is renamed to the id
 +                { assert path(out.vcf).vcf.header.getGenotypeSamples() == ['test'] },
@@ -380,7 +381,7 @@ Changes in 'bcftools/mpileup/tests/main.nf.test':
 +            def out = process.out[0][0]
 +            assertAll(
 +                { assert process.success },
-+                { assert path(out.mpileup).fileName.toString() == 'test.mpileup.gz' }
++                { assert path(out.mpileup).fileName.toString() == 'test.mpileup.bcf' }
 +            )
 +        }
 +    }
@@ -617,7 +618,7 @@ Changes in 'bcftools/mpileup/tests/main.nf.test':
 +                { assert process.success },
 +                { assert path(out.vcf).fileName.toString() == 'test.bcf.gz' },
 +                { assert path(out.index).fileName.toString() == 'test.bcf.gz.csi' },
-+                { assert path(out.mpileup).fileName.toString() == 'test.mpileup.gz' }
++                { assert path(out.mpileup).fileName.toString() == 'test.mpileup.bcf' }
              )
          }
      }

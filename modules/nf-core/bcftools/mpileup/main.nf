@@ -38,16 +38,16 @@ process BCFTOOLS_MPILEUP {
         meta: meta,
         vcf: file("${task.ext.prefix}.{bcf,vcf}{,.gz}"),
         index: file("${task.ext.prefix}.*.{tbi,csi}", optional: true),
-        stats: file("*stats.txt"),
-        mpileup: file("*.mpileup.gz", optional: true)
+        mpileup: file("*.mpileup.bcf", optional: true)
     )
 
     topic:
     record(process: "${task.process}", tool: 'bcftools', version: eval("bcftools --version | sed '1!d; s/^.*bcftools //'")) >> 'versions'
 
     script:
-    def mpileup = save_mpileup ? "| tee ${task.ext.prefix}.mpileup" : ""
-    def bgzip_mpileup = save_mpileup ? "bgzip ${task.ext.prefix}.mpileup" : ""
+    // The saved mpileup is a compressed BCF, as in BCFTOOLS_MPILEUP_MULTISAMPLE
+    def mpileup = save_mpileup ? "| tee ${task.ext.prefix}.mpileup.u.bcf" : ""
+    def compress_mpileup = save_mpileup ? "bcftools view --output-type b --output ${task.ext.prefix}.mpileup.bcf ${task.ext.prefix}.mpileup.u.bcf && rm ${task.ext.prefix}.mpileup.u.bcf" : ""
     // -R (regions) uses the alignment index to read only the chunk. -T would read the whole alignment for every chunk
     def intervals_mpileup_cmd = intervals_mpileup ? "-R ${intervals_mpileup}" : ""
     def extension = task.ext.args3.contains("--output-type b") || task.ext.args3.contains("-Ob")
@@ -65,6 +65,7 @@ process BCFTOOLS_MPILEUP {
     bcftools \\
         mpileup \\
         --fasta-ref ${fasta} \\
+        --output-type u \\
         ${task.ext.args} \\
         ${bam} \\
         ${intervals_mpileup_cmd} \\
@@ -73,9 +74,7 @@ process BCFTOOLS_MPILEUP {
         | bcftools reheader --samples sample_name.list \\
         | bcftools view --output-file ${task.ext.prefix}.${extension} ${task.ext.args3}
 
-    ${bgzip_mpileup}
-
-    bcftools stats ${task.ext.prefix}.${extension} > ${task.ext.prefix}.bcftools_stats.txt
+    ${compress_mpileup}
     """
 
     stub:
@@ -97,9 +96,8 @@ process BCFTOOLS_MPILEUP {
                 : ""
     def create_cmd = extension.endsWith(".gz") ? "echo '' | gzip >" : "touch"
     def create_index = extension.endsWith(".gz") && (index_extension in ["csi", "tbi"]) ? "touch ${task.ext.prefix}.${extension}.${index_extension}" : ""
-    def create_mpileup = save_mpileup ? "echo '' | gzip > ${task.ext.prefix}.mpileup.gz" : ""
+    def create_mpileup = save_mpileup ? "touch ${task.ext.prefix}.mpileup.bcf" : ""
     """
-    touch ${task.ext.prefix}.bcftools_stats.txt
     ${create_cmd} ${task.ext.prefix}.${extension}
     ${create_index}
     ${create_mpileup}

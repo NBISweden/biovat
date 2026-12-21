@@ -162,6 +162,170 @@ nextflow_pipeline {
         }
     }
 
+    // Two samples from the same CRAM, so that there is something to merge. Each is called per chunk to a gVCF, the
+    // gVCFs of a chunk are merged and cut to the variant sites, and the chunks are concatenated
+    test("bcftools_single - two samples, multiple chunks") {
+
+        options "-output-dir ${outputDir}"
+
+        setup {
+            def cram = "${projectDir}/tests/data/monkeyflower/PUN-R-MT_1_repeat2.cram"
+            new File("${launchDir}/alignments.yml").text = [ 'PUN-R-MT-B', 'PUN-R-MT-A' ].collect { sample ->
+                "- {meta: {pl: ILLUMINA}, id: ${sample}, alignment: ${cram}, index: ${cram}.crai}"
+            }.join("\n") + "\n"
+        }
+
+        when {
+            params {
+                alignments        = "${launchDir}/alignments.yml"
+                sample_metadata   = null
+                variant_caller    = 'bcftools_single'
+                enable_variant_qc = false
+                callset_prefix    = 'test_dataset'
+                fasta             = "${projectDir}/tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta"
+                fai               = "${projectDir}/tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta.fai"
+            }
+        }
+
+        then {
+            def vcf = path("${outputDir}/variant_calls/test_dataset.ILLUMINA.bcftools_single.vcf.gz")
+            assertAll(
+                { assert workflow.success },
+                // The test reference yields two chunks: one call per sample and chunk, one merge and one view per chunk, one concat
+                { assert workflow.trace.tasks().count { task -> task.name.contains('BCFTOOLS_MPILEUP') } == 4 },
+                { assert workflow.trace.tasks().count { task -> task.name.contains('BCFTOOLS_MERGE') } == 2 },
+                { assert workflow.trace.tasks().count { task -> task.name.contains('BCFTOOLS_VIEW') } == 2 },
+                { assert workflow.trace.tasks().count { task -> task.name.contains('BCFTOOLS_CONCAT') } == 1 },
+                { assert file("${outputDir}/variant_calls/test_dataset.ILLUMINA.bcftools_single.vcf.gz.csi").exists() },
+                // the samples are in the order of their ids, not of the alignments
+                { assert vcf.vcf.header.getGenotypeSamples() == [ 'PUN-R-MT-A', 'PUN-R-MT-B' ] },
+                { assert vcf.vcf.variantCount > 0 },
+                // only variant sites: the reference blocks of the gVCFs are dropped
+                { assert !vcf.linesGzip.any { line -> !line.startsWith('#') && line.contains('END=') } }
+            )
+        }
+    }
+
+    // --enable_variants_only false keeps the reference blocks of the merged gVCFs, and with them every covered site
+    test("bcftools_single - one sample, reference blocks kept") {
+
+        options "-output-dir ${outputDir}"
+
+        setup {
+            realAlignments(launchDir, projectDir, [ 'ILLUMINA' ])
+        }
+
+        when {
+            params {
+                alignments           = "${launchDir}/alignments.yml"
+                sample_metadata      = null
+                variant_caller       = 'bcftools_single'
+                enable_variants_only = false
+                enable_save_mpileup  = true
+                enable_variant_qc    = false
+                callset_prefix       = 'test_dataset'
+                fasta                = "${projectDir}/tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta"
+                fai                  = "${projectDir}/tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta.fai"
+            }
+        }
+
+        then {
+            def vcf = path("${outputDir}/variant_calls/test_dataset.ILLUMINA.bcftools_single.vcf.gz")
+            assertAll(
+                { assert workflow.success },
+                { assert workflow.trace.tasks().count { task -> task.name.contains('BCFTOOLS_MPILEUP') } == 2 },
+                { assert workflow.trace.tasks().count { task -> task.name.contains('BCFTOOLS_MERGE') } == 2 },
+                { assert workflow.trace.tasks().count { task -> task.name.contains('BCFTOOLS_VIEW') } == 0 },
+                { assert vcf.vcf.sampleCount == 1 },
+                { assert vcf.linesGzip.any { line -> !line.startsWith('#') && line.contains('END=') } },
+                // one mpileup per sample and chunk
+                { assert file("${outputDir}/mpileup").list().findAll { name -> name.endsWith('.mpileup.bcf') }.size() == 2 }
+            )
+        }
+    }
+
+    test("bcftools_single - stub") {
+
+        options "-stub -output-dir ${outputDir}"
+
+        setup {
+            setupFiles(launchDir)
+        }
+
+        when {
+            params {
+                callset_prefix  = 'test_dataset'
+                alignments      = "${launchDir}/alignments.yml"
+                sample_metadata = null
+                variant_caller  = 'bcftools_single'
+                fasta           = "${projectDir}/tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta"
+                fai             = "${launchDir}/M_aurantiacus_v1_splitline_ordered.fasta.fai"
+            }
+        }
+
+        then {
+            assertAll(
+                { assert workflow.success },
+                // A and B are one callset, C (IONTORRENT) another. The test fai gives one chunk
+                { assert workflow.trace.tasks().count { task -> task.name.contains('BCFTOOLS_MPILEUP') } == 3 },
+                { assert workflow.trace.tasks().count { task -> task.name.contains('BCFTOOLS_MERGE') } == 2 },
+                { assert workflow.trace.tasks().count { task -> task.name.contains('BCFTOOLS_VIEW') } == 2 },
+                { assert file("${outputDir}/variant_calls/test_dataset.ILLUMINA.bcftools_single.vcf.gz").exists() },
+                { assert file("${outputDir}/variant_calls/test_dataset.IONTORRENT.bcftools_single.vcf.gz").exists() }
+            )
+        }
+    }
+
+    test("--enable_multiallelic_caller false with bcftools_single fails") {
+
+        options "-stub -output-dir ${outputDir}"
+
+        setup {
+            setupFiles(launchDir)
+        }
+
+        when {
+            params {
+                alignments                 = "${launchDir}/alignments.yml"
+                sample_metadata            = null
+                variant_caller             = 'bcftools_single'
+                enable_multiallelic_caller = false
+                fasta                      = "${projectDir}/tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta"
+                fai                        = "${launchDir}/M_aurantiacus_v1_splitline_ordered.fasta.fai"
+            }
+        }
+
+        then {
+            assert workflow.failed
+            assert (workflow.stdout + workflow.stderr).toString().contains("bcftools_single writes gVCFs, which bcftools call only does with the multiallelic caller")
+        }
+    }
+
+    test("--enable_group_samples with bcftools_single fails") {
+
+        options "-stub -output-dir ${outputDir}"
+
+        setup {
+            setupFiles(launchDir)
+        }
+
+        when {
+            params {
+                alignments           = "${launchDir}/alignments.yml"
+                sample_metadata      = "${launchDir}/sample_metadata.csv"
+                enable_group_samples = true
+                variant_caller       = 'bcftools_single'
+                fasta                = "${projectDir}/tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta"
+                fai                  = "${launchDir}/M_aurantiacus_v1_splitline_ordered.fasta.fai"
+            }
+        }
+
+        then {
+            assert workflow.failed
+            assert (workflow.stdout + workflow.stderr).toString().contains("--enable_group_samples is only used by --variant_caller bcftools_multisample")
+        }
+    }
+
     // HaplotypeCaller -> GenomicsDBImport -> GenotypeGVCFs per chunk, then BCFTOOLS_CONCAT joins the chunks
     test("gatk - multiple chunks") {
 

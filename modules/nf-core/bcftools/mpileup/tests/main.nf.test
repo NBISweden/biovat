@@ -44,7 +44,6 @@ nextflow_process {
                 { assert out.id == 'test' },
                 { assert path(out.vcf).fileName.toString() == 'test.vcf.gz' },
                 { assert path(out.index).fileName.toString() == 'test.vcf.gz.csi' },
-                { assert path(out.stats).fileName.toString() == 'test.bcftools_stats.txt' },
                 { assert out.mpileup == null },
                 // the sample column is renamed to the id
                 { assert path(out.vcf).vcf.header.getGenotypeSamples() == ['test'] },
@@ -66,7 +65,7 @@ nextflow_process {
             def out = process.out[0][0]
             assertAll(
                 { assert process.success },
-                { assert path(out.mpileup).fileName.toString() == 'test.mpileup.gz' }
+                { assert path(out.mpileup).fileName.toString() == 'test.mpileup.bcf' }
             )
         }
     }
@@ -87,7 +86,7 @@ nextflow_process {
                 { assert process.success },
                 { assert path(out.vcf).fileName.toString() == 'test.bcf.gz' },
                 { assert path(out.index).fileName.toString() == 'test.bcf.gz.csi' },
-                { assert path(out.mpileup).fileName.toString() == 'test.mpileup.gz' }
+                { assert path(out.mpileup).fileName.toString() == 'test.mpileup.bcf' }
             )
         }
     }
