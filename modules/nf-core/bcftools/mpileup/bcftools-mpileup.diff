@@ -1,0 +1,629 @@
+Changes in component 'nf-core/bcftools/mpileup'
+Changes in 'bcftools/mpileup/main.nf':
+--- modules/nf-core/bcftools/mpileup/main.nf
++++ modules/nf-core/bcftools/mpileup/main.nf
+@@ -1,8 +1,7 @@
+-// Copyright (c) the nf-core community under an open-source MIT license.
+-// See https://github.com/nf-core/modules for full license, file patching instructions and upstream contributing.
++nextflow.enable.types = true
+ 
+ process BCFTOOLS_MPILEUP {
+-    tag "${meta.id}"
++    tag "${id}"
+     label 'process_medium'
+ 
+     conda "${moduleDir}/environment.yml"
+@@ -10,83 +9,98 @@
+         ? 'https://community-cr-prod.seqera.io/docker/registry/v2/blobs/sha256/91/914b9b38bbfa22c458ceee6c578fd3d70ee1bffc33d3a064b0663ed4944e7872/data'
+         : 'community.wave.seqera.io/library/bcftools_htslib:1.25--130aa7603bf3bf5c'}"
+ 
++    ext [
++        prefix: { output_prefix ?: "${id}" },
++        args: { bcftools_mpileup_args ?: '' },
++        args2: { bcftools_call_args ?: '' },
++        args3: { bcftools_view_args ?: '' }
++    ]
++
+     input:
+-    tuple val(meta), path(bam), path(intervals_mpileup, stageAs: 'mpileup_intervals/*'), path(intervals_call, stageAs: 'call_intervals/*')
+-    tuple val(meta2), path(fasta), path(fai)
+-    val save_mpileup
++    record(
++        id: String,
++        meta: Record?,
++        bam: Path,
++        index: Path?,
++        intervals_mpileup: Path?,
++        fasta: Path,
++        fai: Path?,
++        save_mpileup: Boolean,
++        bcftools_mpileup_args: String?,
++        bcftools_call_args: String?,
++        bcftools_view_args: String?,
++        output_prefix: String?
++    )
+ 
+     output:
+-    tuple val(meta), path("*.{bcf,vcf}{,.gz}"), emit: vcf
+-    tuple val(meta), path("*.{tbi,csi}"), emit: index, optional: true
+-    tuple val(meta), path("*stats.txt"), emit: stats
+-    tuple val(meta), path("*.mpileup.gz"), emit: mpileup, optional: true
+-    tuple val("${task.process}"), val('bcftools'), eval("bcftools --version | sed '1!d; s/^.*bcftools //'"), topic: versions, emit: versions_bcftools
++    record(
++        id: id,
++        meta: meta,
++        vcf: file("${task.ext.prefix}.{bcf,vcf}{,.gz}"),
++        index: file("${task.ext.prefix}.*.{tbi,csi}", optional: true),
++        stats: file("*stats.txt"),
++        mpileup: file("*.mpileup.gz", optional: true)
++    )
+ 
+-    when:
+-    task.ext.when == null || task.ext.when
++    topic:
++    record(process: "${task.process}", tool: 'bcftools', version: eval("bcftools --version | sed '1!d; s/^.*bcftools //'")) >> 'versions'
+ 
+     script:
+-    def args = task.ext.args ?: ''
+-    def args2 = task.ext.args2 ?: ''
+-    def args3 = task.ext.args3 ?: ''
+-    def prefix = task.ext.prefix ?: "${meta.id}"
+-    def mpileup = save_mpileup ? "| tee ${prefix}.mpileup" : ""
+-    def bgzip_mpileup = save_mpileup ? "bgzip ${prefix}.mpileup" : ""
+-    def intervals_mpileup_cmd = intervals_mpileup ? "-T ${intervals_mpileup}" : ""
+-    def intervals_call_cmd = intervals_call ? "-T ${intervals_call}" : ""
+-    def extension = args3.contains("--output-type b") || args3.contains("-Ob")
++    def mpileup = save_mpileup ? "| tee ${task.ext.prefix}.mpileup" : ""
++    def bgzip_mpileup = save_mpileup ? "bgzip ${task.ext.prefix}.mpileup" : ""
++    // -R (regions) uses the alignment index to read only the chunk. -T would read the whole alignment for every chunk
++    def intervals_mpileup_cmd = intervals_mpileup ? "-R ${intervals_mpileup}" : ""
++    def extension = task.ext.args3.contains("--output-type b") || task.ext.args3.contains("-Ob")
+         ? "bcf.gz"
+-        : args3.contains("--output-type u") || args3.contains("-Ou")
++        : task.ext.args3.contains("--output-type u") || task.ext.args3.contains("-Ou")
+             ? "bcf"
+-            : args3.contains("--output-type z") || args3.contains("-Oz")
++            : task.ext.args3.contains("--output-type z") || task.ext.args3.contains("-Oz")
+                 ? "vcf.gz"
+-                : args.contains("--output-type v") || args3.contains("-Ov")
++                : task.ext.args3.contains("--output-type v") || task.ext.args3.contains("-Ov")
+                     ? "vcf"
+                     : "vcf"
+     """
+-    echo "${meta.id}" > sample_name.list
++    echo "${id}" > sample_name.list
+ 
+     bcftools \\
+         mpileup \\
+         --fasta-ref ${fasta} \\
+-        ${args} \\
++        ${task.ext.args} \\
+         ${bam} \\
+         ${intervals_mpileup_cmd} \\
+         ${mpileup} \\
+-        | bcftools call --output-type v ${args2} ${intervals_call_cmd} \\
++        | bcftools call --output-type v ${task.ext.args2} \\
+         | bcftools reheader --samples sample_name.list \\
+-        | bcftools view --output-file ${prefix}.${extension} ${args3}
++        | bcftools view --output-file ${task.ext.prefix}.${extension} ${task.ext.args3}
+ 
+     ${bgzip_mpileup}
+ 
+-    bcftools stats ${prefix}.${extension} > ${prefix}.bcftools_stats.txt
++    bcftools stats ${task.ext.prefix}.${extension} > ${task.ext.prefix}.bcftools_stats.txt
+     """
+ 
+     stub:
+-    def args3 = task.ext.args3 ?: ''
+-    def prefix = task.ext.prefix ?: "${meta.id}"
+-    def extension = args3.contains("--output-type b") || args3.contains("-Ob")
++    def extension = task.ext.args3.contains("--output-type b") || task.ext.args3.contains("-Ob")
+         ? "bcf.gz"
+-        : args3.contains("--output-type u") || args3.contains("-Ou")
++        : task.ext.args3.contains("--output-type u") || task.ext.args3.contains("-Ou")
+             ? "bcf"
+-            : args3.contains("--output-type z") || args3.contains("-Oz")
++            : task.ext.args3.contains("--output-type z") || task.ext.args3.contains("-Oz")
+                 ? "vcf.gz"
+-                : args3.contains("--output-type v") || args3.contains("-Ov")
++                : task.ext.args3.contains("--output-type v") || task.ext.args3.contains("-Ov")
+                     ? "vcf"
+                     : "vcf"
+-    def index = args3.contains("--write-index=tbi") || args3.contains("-W=tbi")
++    def index_extension = task.ext.args3.contains("--write-index=tbi") || task.ext.args3.contains("-W=tbi")
+         ? "tbi"
+-        : args3.contains("--write-index=csi") || args3.contains("-W=csi")
++        : task.ext.args3.contains("--write-index=csi") || task.ext.args3.contains("-W=csi")
+             ? "csi"
+-            : args3.contains("--write-index") || args3.contains("-W")
++            : task.ext.args3.contains("--write-index") || task.ext.args3.contains("-W")
+                 ? "csi"
+                 : ""
+     def create_cmd = extension.endsWith(".gz") ? "echo '' | gzip >" : "touch"
+-    def create_index = extension.endsWith(".gz") && index.matches("csi|tbi") ? "touch ${prefix}.${extension}.${index}" : ""
+-    def create_mpileup = save_mpileup ? "echo '' | gzip > ${prefix}.mpileup.gz" : ""
++    def create_index = extension.endsWith(".gz") && (index_extension in ["csi", "tbi"]) ? "touch ${task.ext.prefix}.${extension}.${index_extension}" : ""
++    def create_mpileup = save_mpileup ? "echo '' | gzip > ${task.ext.prefix}.mpileup.gz" : ""
+     """
+-    touch ${prefix}.bcftools_stats.txt
+-    ${create_cmd} ${prefix}.${extension}
++    touch ${task.ext.prefix}.bcftools_stats.txt
++    ${create_cmd} ${task.ext.prefix}.${extension}
+     ${create_index}
+     ${create_mpileup}
+     """
+
+'modules/nf-core/bcftools/mpileup/environment.yml' is unchanged
+Changes in 'bcftools/mpileup/meta.yml':
+--- modules/nf-core/bcftools/mpileup/meta.yml
++++ modules/nf-core/bcftools/mpileup/meta.yml
+@@ -20,29 +20,26 @@
+         - "MIT"
+       identifier: biotools:bcftools
+ input:
+-  - - meta:
++  - - id:
++        type: string
++        description: Identifier of the sample, used for the default output prefix
++    - meta:
+         type: map
+         description: |
+-          Groovy Map containing sample information
+-          e.g. [ id:'test', single_end:false ]
++          Optional Groovy Map with sample metadata, passed through to the output.
++          It is not used by the module itself.
+     - bam:
+         type: file
+-        description: Input BAM file
+-        pattern: "*.{bam}"
++        description: Input BAM or CRAM file
++        ontologies: []
++    - index:
++        type: file
++        description: Index of the alignment file (needed to read only the intervals)
+         ontologies: []
+     - intervals_mpileup:
+         type: file
+-        description: Input intervals file. A file (commonly '.bed') containing regions to subset used by mpileup
++        description: Regions file (commonly '.bed') to subset by mpileup, read with --regions-file (-R)
+         ontologies: []
+-    - intervals_call:
+-        type: file
+-        description: Input intervals file. A file (commonly '.bed') containing regions to subset used by call but need a fourth column with REF,ALT
+-        ontologies: []
+-  - - meta2:
+-        type: map
+-        description: |
+-          Groovy Map containing sample information
+-          e.g. [ id:'test', single_end:false ]
+     - fasta:
+         type: file
+         description: FASTA reference file
+@@ -53,48 +50,73 @@
+         description: FASTA reference file index
+         pattern: "*.fai"
+         ontologies: []
+-  - save_mpileup:
+-      type: boolean
+-      description: Save mpileup file generated by bcftools mpileup
++    - save_mpileup:
++        type: boolean
++        description: Save the mpileup generated by bcftools mpileup
++    - bcftools_mpileup_args:
++        type: string
++        description: Arguments of bcftools mpileup
++    - bcftools_call_args:
++        type: string
++        description: Arguments of bcftools call
++    - bcftools_view_args:
++        type: string
++        description: Arguments of the final bcftools view, which sets the output type and index
++    - output_prefix:
++        type: string
++        description: Output file prefix, default is the id
+ output:
+   vcf:
+-    - - meta:
++    - - id:
++          type: string
++          description: Identifier of the sample, used for the default output prefix
++      - meta:
+           type: map
+           description: |
+-            Groovy Map containing sample information
+-            e.g. [ id:'test', single_end:false ]
+-      - "*.{bcf,vcf}{,.gz}":
++            Optional Groovy Map with sample metadata, passed through to the output.
++            It is not used by the module itself.
++      - "${prefix}.{bcf,vcf}{,.gz}":
+           type: file
+-          description: VCF gzipped output file
++          description: VCF or BCF output file
+           pattern: "*.{bcf,vcf}{,.gz}"
+           ontologies: []
+   index:
+-    - - meta:
++    - - id:
++          type: string
++          description: Identifier of the sample, used for the default output prefix
++      - meta:
+           type: map
+           description: |
+-            Groovy Map containing sample information
+-            e.g. [ id:'test', single_end:false ]
+-      - "*.{tbi,csi}":
++            Optional Groovy Map with sample metadata, passed through to the output.
++            It is not used by the module itself.
++      - "${prefix}.*.{tbi,csi}":
+           type: file
+           description: VCF file index
+           pattern: "*.{tbi,csi}"
++          ontologies: []
+   stats:
+-    - - meta:
++    - - id:
++          type: string
++          description: Identifier of the sample, used for the default output prefix
++      - meta:
+           type: map
+           description: |
+-            Groovy Map containing sample information
+-            e.g. [ id:'test', single_end:false ]
++            Optional Groovy Map with sample metadata, passed through to the output.
++            It is not used by the module itself.
+       - "*stats.txt":
+           type: file
+           description: Text output file containing stats
+           pattern: "*{stats.txt}"
+           ontologies: []
+   mpileup:
+-    - - meta:
++    - - id:
++          type: string
++          description: Identifier of the sample, used for the default output prefix
++      - meta:
+           type: map
+           description: |
+-            Groovy Map containing sample information
+-            e.g. [ id:'test', single_end:false ]
++            Optional Groovy Map with sample metadata, passed through to the output.
++            It is not used by the module itself.
+       - "*.mpileup.gz":
+           type: file
+           description: mpileup gzipped output for all positions
+
+Changes in 'bcftools/mpileup/tests/main.nf.test':
+--- modules/nf-core/bcftools/mpileup/tests/main.nf.test
++++ modules/nf-core/bcftools/mpileup/tests/main.nf.test
+@@ -8,269 +8,86 @@
+     tag "modules_nfcore"
+     tag "bcftools"
+     tag "bcftools/mpileup"
+-    tag "bcftools/query"
+ 
+-    config "./nextflow.config"
++    // The module is run as in the bcftools_single variant caller: one sample, a gVCF out of bcftools call
++    def inputRecord = { save_mpileup, view_args ->
++        """
++        input[0] = channel.of(record(
++            id: 'test',
++            meta: [ id:'test' ],
++            bam: file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/bam/test.paired_end.sorted.bam', checkIfExists: true),
++            index: file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/bam/test.paired_end.sorted.bam.bai', checkIfExists: true),
++            intervals_mpileup: null,
++            fasta: file(params.modules_testdata_base_path + 'genomics/sarscov2/genome/genome.fasta', checkIfExists: true),
++            fai: file(params.modules_testdata_base_path + 'genomics/sarscov2/genome/genome.fasta.fai', checkIfExists: true),
++            save_mpileup: ${save_mpileup},
++            bcftools_mpileup_args: '--no-BAQ --annotate FORMAT/DP,FORMAT/AD',
++            bcftools_call_args: '--no-version --ploidy 1 --multiallelic-caller --gvcf 0',
++            bcftools_view_args: '${view_args}',
++            output_prefix: null
++        ))
++        """
++    }
+ 
+-    test("sarscov2 - [bam, []], fasta, false") {
++    test("sarscov2 - bam, fasta, gVCF, no mpileup") {
+ 
+         when {
+-            params {
+-                module_args3 = '--no-version --write-index=csi --output-type z'
+-            }
+             process {
+-                """
+-                input[0] = [
+-                    [ id:'test' ],
+-                    file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/bam/test.paired_end.sorted.bam', checkIfExists: true),
+-                    [],
+-                    []
+-                ]
+-                input[1] = [
+-                    [ id:'sarscov2' ],
+-                    file(params.modules_testdata_base_path + 'genomics/sarscov2/genome/genome.fasta', checkIfExists: true),
+-                    []
+-                ]
+-                input[2] = false
+-                """
++                inputRecord(false, '--no-version --output-type z --write-index=csi')
+             }
+         }
+ 
+         then {
+-            assert process.success
++            def out = process.out[0][0]
+             assertAll(
+-                { assert snapshot(sanitizeOutput(process.out, variantsMD5Keys:["vcf"], unstableKeys:["index"])).match() }
++                { assert process.success },
++                { assert out.id == 'test' },
++                { assert path(out.vcf).fileName.toString() == 'test.vcf.gz' },
++                { assert path(out.index).fileName.toString() == 'test.vcf.gz.csi' },
++                { assert path(out.stats).fileName.toString() == 'test.bcftools_stats.txt' },
++                { assert out.mpileup == null },
++                // the sample column is renamed to the id
++                { assert path(out.vcf).vcf.header.getGenotypeSamples() == ['test'] },
++                // gVCF: blocks of reference sites are kept
++                { assert path(out.vcf).linesGzip.any { line -> line.contains('END=') } }
+             )
+         }
+     }
+ 
+-    test("sarscov2 - [bam, []], fasta, false stub") {
++    test("sarscov2 - bam, fasta, save mpileup") {
++
++        when {
++            process {
++                inputRecord(true, '--no-version --output-type z --write-index=csi')
++            }
++        }
++
++        then {
++            def out = process.out[0][0]
++            assertAll(
++                { assert process.success },
++                { assert path(out.mpileup).fileName.toString() == 'test.mpileup.gz' }
++            )
++        }
++    }
++
++    test("sarscov2 - bam, fasta - stub") {
+ 
+         options "-stub"
+ 
+         when {
+-            params {
+-                module_args3 = '--no-version --write-index=tbi --output-type b'
+-            }
+             process {
+-                """
+-                input[0] = [
+-                    [ id:'test' ],
+-                    file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/bam/test.paired_end.sorted.bam', checkIfExists: true),
+-                    [],
+-                    []
+-                ]
+-                input[1] = [
+-                    [ id:'sarscov2' ],
+-                    file(params.modules_testdata_base_path + 'genomics/sarscov2/genome/genome.fasta', checkIfExists: true),
+-                    []
+-                ]
+-                input[2] = false
+-                """
++                inputRecord(true, '--no-version --output-type b --write-index=csi')
+             }
+         }
+ 
+         then {
+-            assert process.success
++            def out = process.out[0][0]
+             assertAll(
+-                { assert snapshot(sanitizeOutput(process.out)).match()}
+-            )
+-        }
+-    }
+-
+-    test("sarscov2 - [bam, []], fasta, true") {
+-
+-        when {
+-            params {
+-                module_args3 = '--no-version --write-index=tbi --output-type z'
+-            }
+-            process {
+-                """
+-                input[0] = [
+-                    [ id:'test' ],
+-                    file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/bam/test.paired_end.sorted.bam', checkIfExists: true),
+-                    [],
+-                    []
+-                ]
+-                input[1] = [
+-                    [ id:'sarscov2' ],
+-                    file(params.modules_testdata_base_path + 'genomics/sarscov2/genome/genome.fasta', checkIfExists: true),
+-                    []
+-                ]
+-                input[2] = true
+-                """
+-            }
+-        }
+-
+-        then {
+-            assert process.success
+-            assertAll(
+-                { assert snapshot(sanitizeOutput(process.out, variantsMD5Keys:["vcf"], unstableKeys:["index"])).match() }
+-            )
+-        }
+-    }
+-
+-    test("sarscov2 - [bam, []], fasta, true stub") {
+-
+-        options "-stub"
+-
+-        when {
+-            params {
+-                module_args3 = ''
+-            }
+-            process {
+-                """
+-                input[0] = [
+-                    [ id:'test' ],
+-                    file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/bam/test.paired_end.sorted.bam', checkIfExists: true),
+-                    [],
+-                    []
+-                ]
+-                input[1] = [
+-                    [ id:'sarscov2' ],
+-                    file(params.modules_testdata_base_path + 'genomics/sarscov2/genome/genome.fasta', checkIfExists: true),
+-                    []
+-                ]
+-                input[2] = true
+-                """
+-            }
+-        }
+-
+-
+-        then {
+-            assert process.success
+-            assertAll(
+-                { assert snapshot(process.out).match()}
+-            )
+-        }
+-    }
+-
+-    test("sarscov2 - [bam, bed_mpileup], fasta, false") {
+-
+-        when {
+-            params {
+-                module_args3 = ''
+-            }
+-            process {
+-                """
+-                input[0] = channel.of([
+-                    [ id:'test' ],
+-                    file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/bam/test.paired_end.sorted.bam', checkIfExists: true),
+-                    file(params.modules_testdata_base_path + 'genomics/sarscov2/genome/bed/test.bed', checkIfExists: true),
+-                    []
+-                ])
+-                input[1] = [
+-                    [ id:'sarscov2' ],
+-                    file(params.modules_testdata_base_path + 'genomics/sarscov2/genome/genome.fasta', checkIfExists: true),
+-                    []
+-                ]
+-                input[2] = false
+-                """
+-            }
+-        }
+-
+-        then {
+-            assert process.success
+-            assertAll(
+-                { assert snapshot(sanitizeOutput(process.out, variantsMD5Keys:["vcf"], unstableKeys:["index"])).match() }
+-            )
+-        }
+-    }
+-
+-    test("sarscov2 - [bam, bed_call], fasta, false") {
+-
+-        setup {
+-            run("BCFTOOLS_QUERY") {
+-                script "../../query/main.nf"
+-                process {
+-                    """
+-                    input[0] = channel.of([
+-                        [id: "test", chr: "MT192765.1"],
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test.vcf', checkIfExists:true),
+-                        []
+-                    ])
+-                    input[1] = []
+-                    input[2] = []
+-                    input[3] = []
+-                    """
+-                }
+-            }
+-        }
+-
+-        when {
+-            params {
+-                module_args3 = ''
+-            }
+-            process {
+-                """
+-                input[0] = channel.of([
+-                    [ id:'test' ],
+-                    file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/bam/test.paired_end.sorted.bam', checkIfExists: true),
+-                    []
+-                ]).combine(BCFTOOLS_QUERY.out.output.map{meta, tsv -> [tsv]})
+-                input[1] = [
+-                    [ id:'sarscov2' ],
+-                    file(params.modules_testdata_base_path + 'genomics/sarscov2/genome/genome.fasta', checkIfExists: true),
+-                    []
+-                ]
+-                input[2] = false
+-                """
+-            }
+-        }
+-
+-        then {
+-            assert process.success
+-            assertAll(
+-                { assert snapshot(sanitizeOutput(process.out, variantsMD5Keys:["vcf"], unstableKeys:["index"])).match() }
+-            )
+-        }
+-    }
+-
+-    test("sarscov2 - [bam, bed_mpileup, bed_call], fasta, false") {
+-
+-        setup {
+-            run("BCFTOOLS_QUERY") {
+-                script "../../query/main.nf"
+-                process {
+-                    """
+-                    input[0] = channel.of([
+-                        [id: "test", chr: "MT192765.1"],
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test.vcf', checkIfExists:true),
+-                        []
+-                    ])
+-                    input[1] = []
+-                    input[2] = []
+-                    input[3] = []
+-                    """
+-                }
+-            }
+-        }
+-
+-        when {
+-            params {
+-                module_args3 = ''
+-            }
+-            process {
+-                """
+-                input[0] = channel.of([
+-                    [ id:'test' ],
+-                    file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/bam/test.paired_end.sorted.bam', checkIfExists: true),
+-                ]).combine(BCFTOOLS_QUERY.out.output.map{meta, tsv -> [tsv]})
+-                .combine(BCFTOOLS_QUERY.out.output.map{meta, tsv -> [tsv]})
+-                input[1] = [
+-                    [ id:'sarscov2' ],
+-                    file(params.modules_testdata_base_path + 'genomics/sarscov2/genome/genome.fasta', checkIfExists: true),
+-                    []
+-                ]
+-                input[2] = false
+-                """
+-            }
+-        }
+-
+-        then {
+-            assert process.success
+-            assertAll(
+-                { assert snapshot(sanitizeOutput(process.out, variantsMD5Keys:["vcf"], unstableKeys:["index"])).match() }
++                { assert process.success },
++                { assert path(out.vcf).fileName.toString() == 'test.bcf.gz' },
++                { assert path(out.index).fileName.toString() == 'test.bcf.gz.csi' },
++                { assert path(out.mpileup).fileName.toString() == 'test.mpileup.gz' }
+             )
+         }
+     }
+
+'modules/nf-core/bcftools/mpileup/.conda-lock/linux_arm64-bd-f8757489807f9c95_9.txt' is unchanged
+'modules/nf-core/bcftools/mpileup/.conda-lock/linux_amd64-bd-130aa7603bf3bf5c_9.txt' is unchanged
+'modules/nf-core/bcftools/mpileup/tests/main.nf.test.snap' was removed
+'modules/nf-core/bcftools/mpileup/tests/nextflow.config' was removed
+************************************************************
