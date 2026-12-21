@@ -6,6 +6,7 @@ nextflow.enable.types = true
 
 include { PICARD_MARKDUPLICATES    } from '../../modules/nf-core/picard/markduplicates/main'
 include { SAMTOOLS_SORMADUP        } from '../../modules/nf-core/samtools/sormadup/main'
+include { PARABRICKS_MARKDUP       } from '../../modules/local/parabricks/markdup/main'
 include { SAMTOOLS_INDEX           } from '../../modules/nf-core/samtools/index/main'
 include { workflow as ALIGNMENT_QC } from '../alignment_qc'
 include { REFERENCE_VALUE          } from '../../subworkflows/local/utils_reference/main'
@@ -15,6 +16,7 @@ include { checkSampleFields        } from '../../subworkflows/local/utils_stage_
 include { alignmentRows            } from '../../subworkflows/local/utils_stage_help/main'
 include { checkNoRepeats           } from '../../subworkflows/local/utils_stage_help/main'
 include { checkQualimapCram        } from '../../subworkflows/local/utils_stage_help/main'
+include { checkParabricksMarkdup   } from '../../subworkflows/local/utils_stage_help/main'
 include { attachSingleEnd          } from '../../subworkflows/local/utils_stage_help/main'
 include { stageError               } from '../../subworkflows/local/utils_stage_help/main'
 include { MULTIQC_REPORT        } from '../../subworkflows/local/multiqc_report/main'
@@ -33,7 +35,7 @@ record Alignment {
 params {
     samplesheet             : Channel<AlignmentSample>? // alignments samplesheet (CSV with the columns sample, library_id, platform, single_end, alignment, index)
     alignments              : Channel<Alignment>? // alternative to the samplesheet: library alignments with their meta record, from a YAML or JSON file or a calling pipeline
-    duplicate_marker        : String = 'samtools' // duplicate marking tool to use ('picard'/'samtools')
+    duplicate_marker        : String = 'samtools' // duplicate marking tool to use ('picard'/'samtools'/'parabricks'). Parabricks needs a GPU and only marks duplicates
     enable_remove_duplicates: Boolean = false    // remove alignments identified as duplicates (else mark them)
     optical_distance        : Integer = 100       // maximum pixel distance for optical duplicates
     fasta                   : Value<Path>?        // reference fasta
@@ -57,6 +59,7 @@ workflow {
     STAGE_HELP(params.help, params.help_full, "${moduleDir}/nextflow_schema.json", 'nextflow run pipelines/mark_duplicates --samplesheet alignments.csv --fasta reference.fasta')
     checkStageInput(params.samplesheet, params.alignments, 'alignments')
     checkQualimapCram(params.enable_cram_format, params.enable_align_qc, params.enable_qualimap)
+    checkParabricksMarkdup(params.duplicate_marker, params.enable_remove_duplicates)
     alignments = channel.empty()
     if ( params.samplesheet ) {
         alignments = params.samplesheet.toList().flatMap { rows -> alignmentRows(rows, true) }.map { row ->
@@ -135,8 +138,39 @@ workflow {
             record(id: out.id, meta: out.meta, alignment: out.bam ?: out.cram, index: out.csi ?: out.crai)
         }
         markdup_metrics    = sormadup.map { out -> record(meta: out.meta, metrics: out.metrics) }
+    } else if ( params.duplicate_marker == 'parabricks' ) {
+        parabricks = PARABRICKS_MARKDUP(
+            alignments
+                .combine(reference)
+                .map { aln, ref ->
+                    record(
+                        id                     : aln.id,
+                        meta                   : aln.meta,
+                        alignment              : aln.alignment,
+                        fasta                  : ref.fasta,
+                        parabricks_bamsort_args: [
+                            '--gpusort',
+                            '--gpuwrite'
+                        ].join(' '),
+                        parabricks_markdup_args: [
+                            "--optical-duplicate-pixel-distance ${params.optical_distance}",
+                            '--gpusort',
+                            '--gpuwrite'
+                        ].join(' '),
+                        output_prefix          : "${aln.id}_${aln.meta.library}_${aln.meta.pl}_markdup"
+                    )
+                }
+        )
+        indexed = SAMTOOLS_INDEX(
+            parabricks.map { out -> record(id: out.id, meta: out.meta, input: out.bam ?: out.cram, samtools_index_args: '--csi') }
+        )
+        markdup_alignments = parabricks
+            .map { out -> record(key: record(id: out.id, meta: out.meta), id: out.id, meta: out.meta, alignment: out.bam ?: out.cram) }
+            .join(indexed.map { out -> record(key: record(id: out.id, meta: out.meta), index: out.index) }, by: 'key')
+            .map { aln -> record(id: aln.id, meta: aln.meta, alignment: aln.alignment, index: aln.index) }
+        markdup_metrics    = parabricks.map { out -> record(meta: out.meta, metrics: out.metrics) }
     } else {
-        error "Unknown duplicate marker '${params.duplicate_marker}', expected picard or samtools"
+        error "Unknown duplicate marker '${params.duplicate_marker}', expected picard, samtools or parabricks"
     }
 
     // The marked alignment gets its single_end back from the alignment it came from

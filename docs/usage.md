@@ -96,6 +96,16 @@ For a full list of available parameters and their defaults, run:
 nextflow main.nf --help
 ```
 
+### Duplicate marking
+
+`--duplicate_marker` selects the tool that marks duplicates in the library-level alignments:
+
+- `samtools` (default): `samtools markdup`.
+- `picard`: Picard `MarkDuplicates`.
+- `parabricks`: Parabricks `markdup` on a GPU. It marks duplicates only, so it cannot be combined with `--enable_remove_duplicates` and the run stops with an error if you try. It is run through the `PARABRICKS_MARKDUP` process, which sorts the alignment by query name with `pbrun bamsort` first. Its Picard-format metrics are reported by MultiQC with those of Picard. See [GPU resource allocation](#gpu-resource-allocation) for the `gpu` profile and the accelerator request.
+
+`--optical_distance` (default 100, use 2500 for patterned flowcells) applies to all three tools.
+
 ### Variant calling
 
 Variant calling runs when `--enable_variant_calling` is set (default `true`) and needs a `--fasta`. Alignments are first merged to one per sample and platform (see [Samplesheet input](#samplesheet-input)). Variant calling is parallelised across [genome chunks](#genome-chunking), and the per-chunk VCFs are concatenated into one multi-sample VCF per sequencing platform, published as `07_variant_calls/<callset_prefix>.<platform>.<variant_caller>.vcf.gz` (e.g. `all_samples.ILLUMINA.gatk.vcf.gz`). Platforms are never called together: for example, a run with Illumina and IonTorrent data produces two VCFs, and a sample sequenced on both appears in each.
@@ -305,7 +315,7 @@ In `assets/gpu_configuration.config`:
 
 ```nextflow
 process {
-    withName: 'PARABRICKS_FQ2BAM' {
+    withName: 'PARABRICKS_FQ2BAM|PARABRICKS_MARKDUP' {
         accelerator = [ type: 'h100', request: 1 ]
     }
 }

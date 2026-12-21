@@ -80,8 +80,9 @@ module_order:
       anchor: "qualimap_sample"
       path_filters:
         - "*sample_*"
+  # Parabricks markdup writes Picard-format metrics, so the Picard module reads them
   - picard:
-      name: "Picard: duplicate marking metrics"
+      name: "Picard and Parabricks: duplicate marking metrics"
       anchor: "picard_markduplicates"
       path_filters:
         - "*_markdup*"

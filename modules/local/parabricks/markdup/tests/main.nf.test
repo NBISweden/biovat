@@ -1,0 +1,68 @@
+nextflow_process {
+
+    name "Test Process PARABRICKS_MARKDUP"
+    script "../main.nf"
+    process "PARABRICKS_MARKDUP"
+    tag "modules"
+    tag "modules_local"
+    tag "parabricks"
+    tag "parabricks/markdup"
+
+    // Parabricks needs a GPU, so only the stub runs are tested
+
+    test("sarscov2 - bam - stub") {
+
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = channel.of(record(
+                    id: 'test',
+                    meta: [id: 'test'],
+                    alignment: file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/bam/test.paired_end.sorted.bam', checkIfExists: true),
+                    fasta: file(params.modules_testdata_base_path + 'genomics/sarscov2/genome/genome.fasta', checkIfExists: true),
+                    parabricks_bamsort_args: '--gpusort --gpuwrite',
+                    parabricks_markdup_args: '--optical-duplicate-pixel-distance 100 --gpusort --gpuwrite',
+                    output_prefix: null
+                ))
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assertAll(
+                { assert snapshot(sanitizeOutput(process.out)).match() }
+            )
+        }
+    }
+
+    test("homo_sapiens - cram - stub") {
+
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = channel.of(record(
+                    id: 'test',
+                    meta: [id: 'test'],
+                    alignment: file(params.modules_testdata_base_path + 'genomics/homo_sapiens/illumina/cram/test.paired_end.sorted.cram', checkIfExists: true),
+                    fasta: file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/genome.fasta', checkIfExists: true),
+                    parabricks_bamsort_args: null,
+                    parabricks_markdup_args: null,
+                    output_prefix: 'prefixed'
+                ))
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assertAll(
+                { assert snapshot(sanitizeOutput(process.out)).match() }
+            )
+        }
+    }
+}
