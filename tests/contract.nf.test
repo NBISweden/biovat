@@ -235,7 +235,7 @@ nextflow_function {
                 """
                 input[0] = "${projectDir}"
                 // flags of the tools and of the container engines that docs/usage.md describes, and the Slurm project
-                input[1] = [ 'annotate', 'consensus', 'dbsnp', 'emit', 'gpus', 'group', 'merge', 'multiallelic', 'nv', 'ploidy', 'project', 'variants' ]
+                input[1] = [ 'annotate', 'consensus', 'dbsnp', 'emit', 'gpus', 'group', 'gvcf', 'merge', 'min', 'multiallelic', 'nv', 'ploidy', 'project', 'variants' ]
                 """
             }
         }
