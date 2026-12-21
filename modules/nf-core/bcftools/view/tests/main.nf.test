@@ -1,0 +1,81 @@
+nextflow_process {
+
+    name "Test Process BCFTOOLS_VIEW"
+    script "../main.nf"
+    process "BCFTOOLS_VIEW"
+
+    tag "modules"
+    tag "modules_nfcore"
+    tag "bcftools"
+    tag "bcftools/view"
+
+    def inputRecord = { view_args ->
+        """
+        input[0] = channel.of(record(
+            id: 'out',
+            meta: [ id:'out' ],
+            vcf: file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test.vcf.gz', checkIfExists: true),
+            index: file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test.vcf.gz.tbi', checkIfExists: true),
+            regions: null,
+            targets: null,
+            samples: null,
+            bcftools_view_args: '${view_args}',
+            output_prefix: null
+        ))
+        """
+    }
+
+    test("sarscov2 - vcf, tbi - vcf output") {
+
+        when {
+            process {
+                inputRecord('--no-version --output-type v')
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert path(process.out[0][0].vcf).fileName.toString() == 'out.vcf' },
+                { assert process.out[0][0].index == null }
+            )
+        }
+    }
+
+    test("sarscov2 - vcf, tbi - only sites with an alternate allele, vcf.gz with csi index") {
+
+        when {
+            process {
+                inputRecord('--no-version --min-alleles 2 --output-type z --write-index=csi')
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert path(process.out[0][0].vcf).fileName.toString() == 'out.vcf.gz' },
+                { assert path(process.out[0][0].index).fileName.toString() == 'out.vcf.gz.csi' },
+                { assert path(process.out[0][0].vcf).vcf.variantCount > 0 }
+            )
+        }
+    }
+
+    test("sarscov2 - vcf, tbi - stub") {
+
+        options "-stub"
+
+        when {
+            process {
+                inputRecord('--output-type z --write-index=csi')
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert path(process.out[0][0].vcf).fileName.toString() == 'out.vcf.gz' },
+                { assert path(process.out[0][0].index).fileName.toString() == 'out.vcf.gz.csi' }
+            )
+        }
+    }
+}
