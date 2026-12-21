@@ -14,16 +14,16 @@
                 "pipeline_info",
                 "pipeline_info/biovat_software_mqc_versions.yml",
                 "vcftools",
-                "vcftools/callset.bcftools_multisample.FILTER.summary",
                 "vcftools/callset.bcftools_multisample.TsTv.count",
                 "vcftools/callset.bcftools_multisample.TsTv.qual",
+                "vcftools/callset.bcftools_multisample.TsTv.summary",
                 "vcftools/callset.bcftools_multisample.relatedness2"
             ]
         ],
-        "timestamp": "2026-11-24T20:01:42.433783",
+        "timestamp": "2026-12-17T12:27:42.018313",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "26.10.0"
+            "nextflow": "26.10.6"
         }
     },
     "--level prefixes the output files - stub": {
@@ -41,16 +41,16 @@
                 "pipeline_info",
                 "pipeline_info/biovat_software_mqc_versions.yml",
                 "vcftools",
-                "vcftools/joint_callset.bcftools_multisample.FILTER.summary",
                 "vcftools/joint_callset.bcftools_multisample.TsTv.count",
                 "vcftools/joint_callset.bcftools_multisample.TsTv.qual",
+                "vcftools/joint_callset.bcftools_multisample.TsTv.summary",
                 "vcftools/joint_callset.bcftools_multisample.relatedness2"
             ]
         ],
-        "timestamp": "2026-11-24T20:02:02.04509",
+        "timestamp": "2026-12-17T12:28:01.908783",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "26.10.0"
+            "nextflow": "26.10.6"
         }
     },
     "one callset, from a CSV samplesheet - stub": {
@@ -68,32 +68,32 @@
                 "pipeline_info",
                 "pipeline_info/biovat_software_mqc_versions.yml",
                 "vcftools",
-                "vcftools/callset.bcftools_multisample.FILTER.summary",
                 "vcftools/callset.bcftools_multisample.TsTv.count",
                 "vcftools/callset.bcftools_multisample.TsTv.qual",
+                "vcftools/callset.bcftools_multisample.TsTv.summary",
                 "vcftools/callset.bcftools_multisample.relatedness2"
             ]
         ],
-        "timestamp": "2026-11-24T20:01:55.006701",
+        "timestamp": "2026-12-17T12:27:54.665835",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "26.10.0"
+            "nextflow": "26.10.6"
         }
     },
     "enable_stage_multiqc false - multiqc_files hold the bcftools and vcftools files - stub": {
         "content": [
             [
-                "multiqc_files/callset.bcftools_multisample.FILTER.summary",
                 "multiqc_files/callset.bcftools_multisample.TsTv.count",
                 "multiqc_files/callset.bcftools_multisample.TsTv.qual",
+                "multiqc_files/callset.bcftools_multisample.TsTv.summary",
                 "multiqc_files/callset.bcftools_multisample.bcftools_stats.txt",
                 "multiqc_files/callset.bcftools_multisample.relatedness2"
             ]
         ],
-        "timestamp": "2026-11-24T20:01:48.404357",
+        "timestamp": "2026-12-17T12:27:47.874575",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "26.10.0"
+            "nextflow": "26.10.6"
         }
     }
 }

@@ -26,20 +26,20 @@
                 "variant_calls/Diplacus_puniceus_red_yellow.IONTORRENT.bcftools_multisample.vcf.gz",
                 "variant_calls/Diplacus_puniceus_red_yellow.IONTORRENT.bcftools_multisample.vcf.gz.csi",
                 "vcftools",
-                "vcftools/Diplacus_puniceus_red_yellow.ILLUMINA.bcftools_multisample.FILTER.summary",
                 "vcftools/Diplacus_puniceus_red_yellow.ILLUMINA.bcftools_multisample.TsTv.count",
                 "vcftools/Diplacus_puniceus_red_yellow.ILLUMINA.bcftools_multisample.TsTv.qual",
+                "vcftools/Diplacus_puniceus_red_yellow.ILLUMINA.bcftools_multisample.TsTv.summary",
                 "vcftools/Diplacus_puniceus_red_yellow.ILLUMINA.bcftools_multisample.relatedness2",
-                "vcftools/Diplacus_puniceus_red_yellow.IONTORRENT.bcftools_multisample.FILTER.summary",
                 "vcftools/Diplacus_puniceus_red_yellow.IONTORRENT.bcftools_multisample.TsTv.count",
                 "vcftools/Diplacus_puniceus_red_yellow.IONTORRENT.bcftools_multisample.TsTv.qual",
+                "vcftools/Diplacus_puniceus_red_yellow.IONTORRENT.bcftools_multisample.TsTv.summary",
                 "vcftools/Diplacus_puniceus_red_yellow.IONTORRENT.bcftools_multisample.relatedness2"
             ]
         ],
-        "timestamp": "2026-11-24T15:25:18.923998",
+        "timestamp": "2026-12-17T12:19:00.912766",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "26.10.0"
+            "nextflow": "26.10.6"
         }
     },
     "bcftools_multisample - stub": {
@@ -69,20 +69,20 @@
                 "variant_calls/Diplacus_puniceus_red_yellow.IONTORRENT.bcftools_multisample.vcf.gz",
                 "variant_calls/Diplacus_puniceus_red_yellow.IONTORRENT.bcftools_multisample.vcf.gz.csi",
                 "vcftools",
-                "vcftools/Diplacus_puniceus_red_yellow.ILLUMINA.bcftools_multisample.FILTER.summary",
                 "vcftools/Diplacus_puniceus_red_yellow.ILLUMINA.bcftools_multisample.TsTv.count",
                 "vcftools/Diplacus_puniceus_red_yellow.ILLUMINA.bcftools_multisample.TsTv.qual",
+                "vcftools/Diplacus_puniceus_red_yellow.ILLUMINA.bcftools_multisample.TsTv.summary",
                 "vcftools/Diplacus_puniceus_red_yellow.ILLUMINA.bcftools_multisample.relatedness2",
-                "vcftools/Diplacus_puniceus_red_yellow.IONTORRENT.bcftools_multisample.FILTER.summary",
                 "vcftools/Diplacus_puniceus_red_yellow.IONTORRENT.bcftools_multisample.TsTv.count",
                 "vcftools/Diplacus_puniceus_red_yellow.IONTORRENT.bcftools_multisample.TsTv.qual",
+                "vcftools/Diplacus_puniceus_red_yellow.IONTORRENT.bcftools_multisample.TsTv.summary",
                 "vcftools/Diplacus_puniceus_red_yellow.IONTORRENT.bcftools_multisample.relatedness2"
             ]
         ],
-        "timestamp": "2026-11-24T15:24:48.182385",
+        "timestamp": "2026-12-17T12:18:41.360061",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "26.10.0"
+            "nextflow": "26.10.6"
         }
     },
     "bcftools_multisample, from a CSV samplesheet - stub": {
@@ -112,20 +112,20 @@
                 "variant_calls/Diplacus_puniceus_red_yellow.IONTORRENT.bcftools_multisample.vcf.gz",
                 "variant_calls/Diplacus_puniceus_red_yellow.IONTORRENT.bcftools_multisample.vcf.gz.csi",
                 "vcftools",
-                "vcftools/Diplacus_puniceus_red_yellow.ILLUMINA.bcftools_multisample.FILTER.summary",
                 "vcftools/Diplacus_puniceus_red_yellow.ILLUMINA.bcftools_multisample.TsTv.count",
                 "vcftools/Diplacus_puniceus_red_yellow.ILLUMINA.bcftools_multisample.TsTv.qual",
+                "vcftools/Diplacus_puniceus_red_yellow.ILLUMINA.bcftools_multisample.TsTv.summary",
                 "vcftools/Diplacus_puniceus_red_yellow.ILLUMINA.bcftools_multisample.relatedness2",
-                "vcftools/Diplacus_puniceus_red_yellow.IONTORRENT.bcftools_multisample.FILTER.summary",
                 "vcftools/Diplacus_puniceus_red_yellow.IONTORRENT.bcftools_multisample.TsTv.count",
                 "vcftools/Diplacus_puniceus_red_yellow.IONTORRENT.bcftools_multisample.TsTv.qual",
+                "vcftools/Diplacus_puniceus_red_yellow.IONTORRENT.bcftools_multisample.TsTv.summary",
                 "vcftools/Diplacus_puniceus_red_yellow.IONTORRENT.bcftools_multisample.relatedness2"
             ]
         ],
-        "timestamp": "2026-11-24T15:25:04.541543",
+        "timestamp": "2026-12-17T12:18:51.002745",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "26.10.0"
+            "nextflow": "26.10.6"
         }
     }
 }
