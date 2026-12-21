@@ -1,0 +1,93 @@
+nextflow_process {
+
+    name "Test Process BCFTOOLS_MPILEUP"
+    script "../main.nf"
+    process "BCFTOOLS_MPILEUP"
+
+    tag "modules"
+    tag "modules_nfcore"
+    tag "bcftools"
+    tag "bcftools/mpileup"
+
+    // The module is run as in the bcftools_single variant caller: one sample, a gVCF out of bcftools call
+    def inputRecord = { save_mpileup, view_args ->
+        """
+        input[0] = channel.of(record(
+            id: 'test',
+            meta: [ id:'test' ],
+            bam: file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/bam/test.paired_end.sorted.bam', checkIfExists: true),
+            index: file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/bam/test.paired_end.sorted.bam.bai', checkIfExists: true),
+            intervals_mpileup: null,
+            fasta: file(params.modules_testdata_base_path + 'genomics/sarscov2/genome/genome.fasta', checkIfExists: true),
+            fai: file(params.modules_testdata_base_path + 'genomics/sarscov2/genome/genome.fasta.fai', checkIfExists: true),
+            save_mpileup: ${save_mpileup},
+            bcftools_mpileup_args: '--no-BAQ --annotate FORMAT/DP,FORMAT/AD',
+            bcftools_call_args: '--no-version --ploidy 1 --multiallelic-caller --gvcf 0',
+            bcftools_view_args: '${view_args}',
+            output_prefix: null
+        ))
+        """
+    }
+
+    test("sarscov2 - bam, fasta, gVCF, no mpileup") {
+
+        when {
+            process {
+                inputRecord(false, '--no-version --output-type z --write-index=csi')
+            }
+        }
+
+        then {
+            def out = process.out[0][0]
+            assertAll(
+                { assert process.success },
+                { assert out.id == 'test' },
+                { assert path(out.vcf).fileName.toString() == 'test.vcf.gz' },
+                { assert path(out.index).fileName.toString() == 'test.vcf.gz.csi' },
+                { assert out.mpileup == null },
+                // the sample column is renamed to the id
+                { assert path(out.vcf).vcf.header.getGenotypeSamples() == ['test'] },
+                // gVCF: blocks of reference sites are kept
+                { assert path(out.vcf).linesGzip.any { line -> line.contains('END=') } }
+            )
+        }
+    }
+
+    test("sarscov2 - bam, fasta, save mpileup") {
+
+        when {
+            process {
+                inputRecord(true, '--no-version --output-type z --write-index=csi')
+            }
+        }
+
+        then {
+            def out = process.out[0][0]
+            assertAll(
+                { assert process.success },
+                { assert path(out.mpileup).fileName.toString() == 'test.mpileup.bcf' }
+            )
+        }
+    }
+
+    test("sarscov2 - bam, fasta - stub") {
+
+        options "-stub"
+
+        when {
+            process {
+                inputRecord(true, '--no-version --output-type b --write-index=csi')
+            }
+        }
+
+        then {
+            def out = process.out[0][0]
+            assertAll(
+                { assert process.success },
+                { assert path(out.vcf).fileName.toString() == 'test.bcf.gz' },
+                { assert path(out.index).fileName.toString() == 'test.bcf.gz.csi' },
+                { assert path(out.mpileup).fileName.toString() == 'test.mpileup.bcf' }
+            )
+        }
+    }
+}

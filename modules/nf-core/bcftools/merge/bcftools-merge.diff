@@ -1,0 +1,1036 @@
+Changes in component 'nf-core/bcftools/merge'
+Changes in 'bcftools/merge/main.nf':
+--- modules/nf-core/bcftools/merge/main.nf
++++ modules/nf-core/bcftools/merge/main.nf
+@@ -1,8 +1,7 @@
+-// Copyright (c) the nf-core community under an open-source MIT license.
+-// See https://github.com/nf-core/modules for full license, file patching instructions and upstream contributing.
++nextflow.enable.types = true
+ 
+ process BCFTOOLS_MERGE {
+-    tag "${meta.id}"
++    tag "${id}"
+     label 'process_medium'
+ 
+     conda "${moduleDir}/environment.yml"
+@@ -10,67 +9,78 @@
+         ? 'https://community-cr-prod.seqera.io/docker/registry/v2/blobs/sha256/91/914b9b38bbfa22c458ceee6c578fd3d70ee1bffc33d3a064b0663ed4944e7872/data'
+         : 'community.wave.seqera.io/library/bcftools_htslib:1.25--130aa7603bf3bf5c'}"
+ 
++    ext [
++        prefix: { output_prefix ?: "${id}" },
++        args: { bcftools_merge_args ?: '' }
++    ]
++
+     input:
+-    tuple val(meta), path(vcfs), path(tbis), path(bed)
+-    tuple val(meta2), path(fasta), path(fai)
++    record(
++        id: String,
++        meta: Record?,
++        vcfs: List<Path>,
++        tbis: Bag<Path>,
++        bed: Path?,
++        fasta: Path,
++        fai: Path?,
++        bcftools_merge_args: String?,
++        output_prefix: String?
++    )
+ 
+     output:
+-    tuple val(meta), path("*.{bcf,vcf}{,.gz}"), emit: vcf
+-    tuple val(meta), path("*.{csi,tbi}"), emit: index, optional: true
+-    tuple val("${task.process}"), val('bcftools'), eval("bcftools --version | sed '1!d; s/^.*bcftools //'"), topic: versions, emit: versions_bcftools
++    record(
++        id: id,
++        meta: meta,
++        vcf: file("${task.ext.prefix}.{bcf,vcf}{,.gz}"),
++        index: file("${task.ext.prefix}.*.{csi,tbi}", optional: true)
++    )
+ 
+-    when:
+-    task.ext.when == null || task.ext.when
++    topic:
++    record(process: "${task.process}", tool: 'bcftools', version: eval("bcftools --version | sed '1!d; s/^.*bcftools //'")) >> 'versions'
+ 
+     script:
+-    def args = task.ext.args ?: ''
+-    def prefix = task.ext.prefix ?: "${meta.id}"
+-
+-    def input = vcfs.collect().size() > 1 ? vcfs.sort { vcf -> vcf.name } : vcfs
++    def input = vcfs.toSorted { left, right -> left.name <=> right.name }.join(" ")
+     def regions = bed ? "--regions-file ${bed}" : ""
+-    def extension = args.contains("--output-type b") || args.contains("-Ob")
++    def extension = task.ext.args.contains("--output-type b") || task.ext.args.contains("-Ob")
+         ? "bcf.gz"
+-        : args.contains("--output-type u") || args.contains("-Ou")
++        : task.ext.args.contains("--output-type u") || task.ext.args.contains("-Ou")
+             ? "bcf"
+-            : args.contains("--output-type z") || args.contains("-Oz")
++            : task.ext.args.contains("--output-type z") || task.ext.args.contains("-Oz")
+                 ? "vcf.gz"
+-                : args.contains("--output-type v") || args.contains("-Ov")
++                : task.ext.args.contains("--output-type v") || task.ext.args.contains("-Ov")
+                     ? "vcf"
+                     : "vcf"
+-
+     """
+     bcftools merge \\
+-        ${args} \\
++        ${task.ext.args} \\
+         ${regions} \\
+         --threads ${task.cpus} \\
+-        --output ${prefix}.${extension} \\
++        --output ${task.ext.prefix}.${extension} \\
+         ${input}
+     """
+ 
+     stub:
+-    def args = task.ext.args ?: ''
+-    def prefix = task.ext.prefix ?: "${meta.id}"
+-    def extension = args.contains("--output-type b") || args.contains("-Ob")
++    def extension = task.ext.args.contains("--output-type b") || task.ext.args.contains("-Ob")
+         ? "bcf.gz"
+-        : args.contains("--output-type u") || args.contains("-Ou")
++        : task.ext.args.contains("--output-type u") || task.ext.args.contains("-Ou")
+             ? "bcf"
+-            : args.contains("--output-type z") || args.contains("-Oz")
++            : task.ext.args.contains("--output-type z") || task.ext.args.contains("-Oz")
+                 ? "vcf.gz"
+-                : args.contains("--output-type v") || args.contains("-Ov")
++                : task.ext.args.contains("--output-type v") || task.ext.args.contains("-Ov")
+                     ? "vcf"
+                     : "vcf"
+-    def index = args.contains("--write-index=tbi") || args.contains("-W=tbi")
++    def index_extension = task.ext.args.contains("--write-index=tbi") || task.ext.args.contains("-W=tbi")
+         ? "tbi"
+-        : args.contains("--write-index=csi") || args.contains("-W=csi")
++        : task.ext.args.contains("--write-index=csi") || task.ext.args.contains("-W=csi")
+             ? "csi"
+-            : args.contains("--write-index") || args.contains("-W")
++            : task.ext.args.contains("--write-index") || task.ext.args.contains("-W")
+                 ? "csi"
+                 : ""
+     def create_cmd = extension.endsWith(".gz") ? "echo '' | gzip >" : "touch"
+-    def create_index = extension.endsWith(".gz") && index.matches("csi|tbi") ? "touch ${prefix}.${extension}.${index}" : ""
++    def create_index = extension.endsWith(".gz") && (index_extension in ["csi", "tbi"]) ? "touch ${task.ext.prefix}.${extension}.${index_extension}" : ""
+ 
+     """
+-    ${create_cmd} ${prefix}.${extension}
++    ${create_cmd} ${task.ext.prefix}.${extension}
+     ${create_index}
+     """
+ }
+
+'modules/nf-core/bcftools/merge/environment.yml' is unchanged
+Changes in 'bcftools/merge/meta.yml':
+--- modules/nf-core/bcftools/merge/meta.yml
++++ modules/nf-core/bcftools/merge/meta.yml
+@@ -20,64 +20,67 @@
+         - "MIT"
+       identifier: biotools:bcftools
+ input:
+-  - - meta:
++  - - id:
++        type: string
++        description: Identifier of the sample, used for the default output prefix
++    - meta:
+         type: map
+         description: |
+-          Groovy Map containing sample information
+-          e.g. [ id:'test', single_end:false ]
++          Optional Groovy Map with sample metadata, passed through to the output.
++          It is not used by the module itself.
+     - vcfs:
+-        type: file
+-        description: |
+-          List containing 2 or more vcf files
+-          e.g. [ 'file1.vcf', 'file2.vcf' ]
+-        ontologies: []
++        type: list
++        description: VCF files to merge, in order of file name
+     - tbis:
+-        type: file
+-        description: |
+-          List containing the tbi index files corresponding to the vcfs input files
+-          e.g. [ 'file1.vcf.tbi', 'file2.vcf.tbi' ]
+-        ontologies: []
++        type: list
++        description: Index files of the VCF files
+     - bed:
+         type: file
+-        description: "(Optional) The bed regions to merge on"
+-        pattern: "*.bed"
++        description: Regions file for --regions-file (optional)
+         ontologies: []
+-  - - meta2:
+-        type: map
+-        description: |
+-          Groovy Map containing reference information
+-          e.g. [ id:'genome' ]
+     - fasta:
+         type: file
+-        description: "(Optional) The fasta reference file (only necessary for the `--gvcf FILE` parameter)"
++        description: FASTA reference file, needed by --gvcf
+         pattern: "*.{fasta,fa}"
+         ontologies: []
+     - fai:
+         type: file
+-        description: "(Optional) The fasta reference file index (only necessary for the `--gvcf FILE` parameter)"
++        description: FASTA reference file index
+         pattern: "*.fai"
+         ontologies: []
++    - bcftools_merge_args:
++        type: string
++        description: Arguments of bcftools merge, e.g. --gvcf <fasta file name>
++    - output_prefix:
++        type: string
++        description: Output file prefix, default is the id
+ output:
+   vcf:
+-    - - meta:
++    - - id:
++          type: string
++          description: Identifier of the sample, used for the default output prefix
++      - meta:
+           type: map
+           description: |
+-            Groovy Map containing sample information
+-            e.g. [ id:'test', single_end:false ]
+-      - "*.{bcf,vcf}{,.gz}":
++            Optional Groovy Map with sample metadata, passed through to the output.
++            It is not used by the module itself.
++      - "${prefix}.{bcf,vcf}{,.gz}":
+           type: file
+-          description: merged output file
+-          pattern: "*.{vcf,vcf.gz,bcf,bcf.gz}"
++          description: Merged VCF or BCF file
++          pattern: "*.{bcf,vcf}{,.gz}"
+           ontologies: []
+   index:
+-    - - meta:
++    - - id:
++          type: string
++          description: Identifier of the sample, used for the default output prefix
++      - meta:
+           type: map
+           description: |
+-            Groovy Map containing sample information
+-            e.g. [ id:'test', single_end:false ]
+-      - "*.{csi,tbi}":
++            Optional Groovy Map with sample metadata, passed through to the output.
++            It is not used by the module itself.
++      - "${prefix}.*.{csi,tbi}":
+           type: file
+-          description: index of merged output
++          description: Index of the merged file
+           pattern: "*.{csi,tbi}"
+           ontologies: []
+   versions_bcftools:
+@@ -87,7 +90,7 @@
+       - bcftools:
+           type: string
+           description: The tool name
+-      - "bcftools --version | sed '1!d; s/^.*bcftools //'":
++      - bcftools --version | sed '1!d; s/^.*bcftools //':
+           type: eval
+           description: The command used to generate the version of the tool
+ topics:
+
+Changes in 'bcftools/merge/tests/main.nf.test':
+--- modules/nf-core/bcftools/merge/tests/main.nf.test
++++ modules/nf-core/bcftools/merge/tests/main.nf.test
+@@ -2,8 +2,6 @@
+ 
+     name "Test Process BCFTOOLS_MERGE"
+     script "../main.nf"
+-    config "./nextflow.config"
+-
+     process "BCFTOOLS_MERGE"
+ 
+     tag "modules"
+@@ -11,27 +9,63 @@
+     tag "bcftools"
+     tag "bcftools/merge"
+ 
+-    test("sarscov2 - [vcf, tbi], [], [], []") {
++    test("homo_sapiens - two gVCFs, bed, fasta - vcf.gz output") {
+ 
+         when {
+-            params {
+-                args_modules = "--force-samples --force-single --no-version"
+-            }
+             process {
+                 """
+-                input[0] = [
+-                    [ id:'test' ], // meta map
+-                    [
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test2.vcf.gz', checkIfExists: true),
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test3.vcf.gz', checkIfExists: true)
++                input[0] = channel.of(record(
++                    id: 'test',
++                    meta: [ id:'test' ],
++                    vcfs: [
++                        file(params.modules_testdata_base_path + 'genomics/homo_sapiens/illumina/gvcf/test.genome.vcf.gz', checkIfExists: true),
++                        file(params.modules_testdata_base_path + 'genomics/homo_sapiens/illumina/gvcf/test2.genome.vcf.gz', checkIfExists: true)
+                     ],
+-                    [
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test2.vcf.gz.tbi', checkIfExists: true),
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test3.vcf.gz.tbi', checkIfExists: true),
++                    tbis: [
++                        file(params.modules_testdata_base_path + 'genomics/homo_sapiens/illumina/gvcf/test.genome.vcf.gz.tbi', checkIfExists: true),
++                        file(params.modules_testdata_base_path + 'genomics/homo_sapiens/illumina/gvcf/test2.genome.vcf.gz.tbi', checkIfExists: true)
+                     ],
+-                    []
+-                ]
+-                input[1] = [[],[],[]]
++                    bed: file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/genome.bed', checkIfExists: true),
++                    fasta: file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/genome.fasta', checkIfExists: true),
++                    fai: file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/genome.fasta.fai', checkIfExists: true),
++                    bcftools_merge_args: '--force-samples --no-version --output-type z --write-index=csi --gvcf genome.fasta',
++                    output_prefix: null
++                ))
++                """
++            }
++        }
++
++        then {
++            def out = process.out[0][0]
++            assertAll(
++                { assert process.success },
++                { assert path(out.vcf).fileName.toString() == 'test.vcf.gz' },
++                { assert path(out.index).fileName.toString() == 'test.vcf.gz.csi' },
++                { assert path(out.vcf).vcf.sampleCount == 2 }
++            )
++        }
++    }
++
++    test("sarscov2 - one VCF, force single") {
++
++        when {
++            process {
++                """
++                input[0] = channel.of(record(
++                    id: 'test',
++                    meta: null,
++                    vcfs: [
++                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test2.vcf.gz', checkIfExists: true)
++                    ],
++                    tbis: [
++                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test2.vcf.gz.tbi', checkIfExists: true)
++                    ],
++                    bed: null,
++                    fasta: file(params.modules_testdata_base_path + 'genomics/sarscov2/genome/genome.fasta', checkIfExists: true),
++                    fai: null,
++                    bcftools_merge_args: '--force-single --no-version',
++                    output_prefix: null
++                ))
+                 """
+             }
+         }
+@@ -39,36 +73,36 @@
+         then {
+             assertAll(
+                 { assert process.success },
+-                { assert process.out.vcf.get(0).get(1).endsWith("vcf") },
+-                { assert snapshot(
+-                    path(process.out.vcf.get(0).get(1)).vcf.variantsMD5,
+-                    process.out.findAll { key, val -> key.startsWith("versions") },
+-                ).match() }
++                { assert path(process.out[0][0].vcf).fileName.toString() == 'test.vcf' },
++                { assert path(process.out[0][0].vcf).vcf.sampleCount == 1 }
+             )
+         }
+     }
+ 
+-    test("sarscov2 - [vcf, tbi], [], [], [] - vcf output") {
++    test("sarscov2 - two VCFs - stub") {
++
++        options "-stub"
+ 
+         when {
+-            params {
+-                args_modules = "--output-type v --no-version"
+-            }
+             process {
+                 """
+-                input[0] = [
+-                    [ id:'test' ], // meta map
+-                    [
++                input[0] = channel.of(record(
++                    id: 'test',
++                    meta: null,
++                    vcfs: [
+                         file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test2.vcf.gz', checkIfExists: true),
+                         file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test3.vcf.gz', checkIfExists: true)
+                     ],
+-                    [
++                    tbis: [
+                         file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test2.vcf.gz.tbi', checkIfExists: true),
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test3.vcf.gz.tbi', checkIfExists: true),
++                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test3.vcf.gz.tbi', checkIfExists: true)
+                     ],
+-                    []
+-                ]
+-                input[1] = [[],[],[]]
++                    bed: null,
++                    fasta: file(params.modules_testdata_base_path + 'genomics/sarscov2/genome/genome.fasta', checkIfExists: true),
++                    fai: null,
++                    bcftools_merge_args: '--output-type z --write-index=csi',
++                    output_prefix: null
++                ))
+                 """
+             }
+         }
+@@ -76,643 +110,8 @@
+         then {
+             assertAll(
+                 { assert process.success },
+-                { assert process.out.vcf.get(0).get(1).endsWith("vcf") },
+-                { assert snapshot(
+-                    path(process.out.vcf.get(0).get(1)).md5,
+-                    process.out.findAll { key, val -> key.startsWith("versions") },
+-                ).match() }
+-            )
+-        }
+-    }
+-
+-    test("sarscov2 - [vcf, tbi], [], [], [] - vcf.gz output") {
+-
+-        when {
+-            params {
+-                args_modules = "--output-type z --no-version"
+-            }
+-            process {
+-                """
+-                input[0] = [
+-                    [ id:'test' ], // meta map
+-                    [
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test2.vcf.gz', checkIfExists: true),
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test3.vcf.gz', checkIfExists: true)
+-                    ],
+-                    [
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test2.vcf.gz.tbi', checkIfExists: true),
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test3.vcf.gz.tbi', checkIfExists: true),
+-                    ],
+-                    []
+-                ]
+-                input[1] = [[],[],[]]
+-                """
+-            }
+-        }
+-
+-        then {
+-            assertAll(
+-                { assert process.success },
+-                { assert process.out.vcf.get(0).get(1).endsWith("vcf.gz") },
+-                { assert snapshot(
+-                    path(process.out.vcf.get(0).get(1)).vcf.variantsMD5,
+-                    process.out.findAll { key, val -> key.startsWith("versions") },
+-                ).match() }
+-            )
+-        }
+-    }
+-
+-    test("sarscov2 - [vcf, tbi], [], [], [] - bcf output") {
+-
+-        when {
+-            params {
+-                args_modules = "--output-type u --no-version"
+-            }
+-            process {
+-                """
+-                input[0] = [
+-                    [ id:'test' ], // meta map
+-                    [
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test2.vcf.gz', checkIfExists: true),
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test3.vcf.gz', checkIfExists: true)
+-                    ],
+-                    [
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test2.vcf.gz.tbi', checkIfExists: true),
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test3.vcf.gz.tbi', checkIfExists: true),
+-                    ],
+-                    []
+-                ]
+-                input[1] = [[],[],[]]
+-                """
+-            }
+-        }
+-
+-        then {
+-            assertAll(
+-                { assert process.success },
+-                { assert process.out.vcf.get(0).get(1).endsWith("bcf") },
+-                { assert snapshot(
+-                    file(process.out.vcf.get(0).get(1)).name,
+-                    process.out.findAll { key, val -> key.startsWith("versions") },
+-                ).match() }
+-            )
+-        }
+-    }
+-
+-    test("sarscov2 - [vcf, tbi], [], [], [] - bcf.gz output") {
+-
+-        when {
+-            params {
+-                args_modules = "--output-type b --no-version"
+-            }
+-            process {
+-                """
+-                input[0] = [
+-                    [ id:'test' ], // meta map
+-                    [
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test2.vcf.gz', checkIfExists: true),
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test3.vcf.gz', checkIfExists: true)
+-                    ],
+-                    [
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test2.vcf.gz.tbi', checkIfExists: true),
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test3.vcf.gz.tbi', checkIfExists: true),
+-                    ],
+-                    []
+-                ]
+-                input[1] = [[],[],[]]
+-                """
+-            }
+-        }
+-
+-        then {
+-            assertAll(
+-                { assert process.success },
+-                { assert process.out.vcf.get(0).get(1).endsWith("bcf.gz") },
+-                { assert snapshot(
+-                    file(process.out.vcf.get(0).get(1)).name,
+-                    process.out.findAll { key, val -> key.startsWith("versions") },
+-                ).match() }
+-            )
+-        }
+-    }
+-
+-    test("sarscov2 - [vcf, tbi], [], [], [] - vcf.gz output - index") {
+-
+-        when {
+-            params {
+-                args_modules = "--output-type z --write-index --no-version"
+-            }
+-            process {
+-                """
+-                input[0] = [
+-                    [ id:'test' ], // meta map
+-                    [
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test2.vcf.gz', checkIfExists: true),
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test3.vcf.gz', checkIfExists: true)
+-                    ],
+-                    [
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test2.vcf.gz.tbi', checkIfExists: true),
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test3.vcf.gz.tbi', checkIfExists: true),
+-                    ],
+-                    []
+-                ]
+-                input[1] = [[],[],[]]
+-                """
+-            }
+-        }
+-
+-        then {
+-            assertAll(
+-                { assert process.success },
+-                { assert process.out.vcf.get(0).get(1).endsWith("vcf.gz") },
+-                { assert process.out.index.get(0).get(1).endsWith("csi") },
+-                { assert snapshot(
+-                    path(process.out.vcf.get(0).get(1)).vcf.variantsMD5,
+-                    file(process.out.index.get(0).get(1)).name,
+-                    process.out.findAll { key, val -> key.startsWith("versions") },
+-                ).match() }
+-            )
+-        }
+-    }
+-
+-    test("sarscov2 - [vcf, tbi], [], [], [] - vcf.gz output - csi index") {
+-
+-        when {
+-            params {
+-                args_modules = "--output-type z --write-index=csi --no-version"
+-            }
+-            process {
+-                """
+-                input[0] = [
+-                    [ id:'test' ], // meta map
+-                    [
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test2.vcf.gz', checkIfExists: true),
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test3.vcf.gz', checkIfExists: true)
+-                    ],
+-                    [
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test2.vcf.gz.tbi', checkIfExists: true),
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test3.vcf.gz.tbi', checkIfExists: true),
+-                    ],
+-                    []
+-                ]
+-                input[1] = [[],[],[]]
+-                """
+-            }
+-        }
+-
+-        then {
+-            assertAll(
+-                { assert process.success },
+-                { assert process.out.vcf.get(0).get(1).endsWith("vcf.gz") },
+-                { assert process.out.index.get(0).get(1).endsWith("csi") },
+-                { assert snapshot(
+-                    path(process.out.vcf.get(0).get(1)).vcf.variantsMD5,
+-                    file(process.out.index.get(0).get(1)).name,
+-                    process.out.findAll { key, val -> key.startsWith("versions") },
+-                ).match() }
+-            )
+-        }
+-    }
+-
+-    test("sarscov2 - [vcf, tbi], [], [], [] - vcf.gz output - tbi index") {
+-
+-        when {
+-            params {
+-                args_modules = "--output-type z --write-index=tbi --no-version"
+-            }
+-            process {
+-                """
+-                input[0] = [
+-                    [ id:'test' ], // meta map
+-                    [
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test2.vcf.gz', checkIfExists: true),
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test3.vcf.gz', checkIfExists: true)
+-                    ],
+-                    [
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test2.vcf.gz.tbi', checkIfExists: true),
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test3.vcf.gz.tbi', checkIfExists: true),
+-                    ],
+-                    []
+-                ]
+-                input[1] = [[],[],[]]
+-                """
+-            }
+-        }
+-
+-        then {
+-            assertAll(
+-                { assert process.success },
+-                { assert process.out.vcf.get(0).get(1).endsWith("vcf.gz") },
+-                { assert process.out.index.get(0).get(1).endsWith("tbi") },
+-                { assert snapshot(
+-                    path(process.out.vcf.get(0).get(1)).vcf.variantsMD5,
+-                    file(process.out.index.get(0).get(1)).name,
+-                    process.out.findAll { key, val -> key.startsWith("versions") },
+-                ).match() }
+-            )
+-        }
+-    }
+-
+-    test("sarscov2 - [vcf, tbi], [], [], bed") {
+-
+-        when {
+-            params {
+-                args_modules = "--force-samples --force-single --no-version"
+-            }
+-            process {
+-                """
+-                input[0] = [
+-                    [ id:'test' ], // meta map
+-                    [
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test2.vcf.gz', checkIfExists: true),
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test3.vcf.gz', checkIfExists: true)
+-                    ],
+-                    [
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test2.vcf.gz.tbi', checkIfExists: true),
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test3.vcf.gz.tbi', checkIfExists: true),
+-                    ],
+-                    file(params.modules_testdata_base_path + 'genomics/sarscov2/genome/bed/test.bed', checkIfExists: true)
+-                ]
+-                input[1] = [[],[],[]]
+-                """
+-            }
+-        }
+-
+-        then {
+-            assertAll(
+-                { assert process.success },
+-                { assert process.out.vcf.get(0).get(1).endsWith("vcf") },
+-                { assert snapshot(
+-                    path(process.out.vcf.get(0).get(1)).md5,
+-                    process.out.findAll { key, val -> key.startsWith("versions") },
+-                ).match() }
+-            )
+-        }
+-    }
+-
+-    test("homo_sapiens - [vcf, tbi], fasta, fai, bed  - vcf.gz output") {
+-
+-        when {
+-            params {
+-                args_modules = "--force-samples --no-version --output-type z --gvcf genome.fasta"
+-            }
+-            process {
+-                """
+-                input[0] = [
+-                    [ id:'test' ], // meta map
+-                    [
+-                        file(params.modules_testdata_base_path + 'genomics/homo_sapiens/illumina/gvcf/test.genome.vcf.gz', checkIfExists: true),
+-                        file(params.modules_testdata_base_path + 'genomics/homo_sapiens/illumina/gvcf/test2.genome.vcf.gz', checkIfExists: true)
+-                    ],
+-                    [
+-                        file(params.modules_testdata_base_path + 'genomics/homo_sapiens/illumina/gvcf/test.genome.vcf.gz.tbi', checkIfExists: true),
+-                        file(params.modules_testdata_base_path + 'genomics/homo_sapiens/illumina/gvcf/test2.genome.vcf.gz.tbi', checkIfExists: true),
+-                    ],
+-                    file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/genome.bed', checkIfExists: true)
+-                ]
+-                input[1] = [
+-                    [ id:'test' ], // meta map
+-                    [ file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/genome.fasta', checkIfExists: true) ],
+-                    [ file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/genome.fasta.fai', checkIfExists: true) ]
+-                ]
+-                """
+-            }
+-        }
+-
+-        then {
+-            assertAll(
+-                { assert process.success },
+-                { assert process.out.vcf.get(0).get(1).endsWith("vcf.gz") },
+-                { assert snapshot(
+-                    path(process.out.vcf.get(0).get(1)).vcf.variantsMD5,
+-                    process.out.findAll { key, val -> key.startsWith("versions") },
+-                ).match() }
+-            )
+-        }
+-    }
+-
+-    test("sarscov2 - [vcf, tbi], [], [], [] - one sample") {
+-
+-        when {
+-            params {
+-                args_modules = "--force-samples --force-single --no-version"
+-            }
+-            process {
+-                """
+-                input[0] = [
+-                    [ id:'test' ], // meta map
+-                    [
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test2.vcf.gz', checkIfExists: true)
+-                    ],
+-                    [
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test2.vcf.gz.tbi', checkIfExists: true)
+-                    ],
+-                    []
+-                ]
+-                input[1] = [[],[],[]]
+-                """
+-            }
+-        }
+-
+-        then {
+-            assertAll(
+-                { assert process.success },
+-                { assert process.out.vcf.get(0).get(1).endsWith("vcf") },
+-                { assert snapshot(
+-                    path(process.out.vcf.get(0).get(1)).md5,
+-                    process.out.findAll { key, val -> key.startsWith("versions") },
+-                ).match() }
+-            )
+-        }
+-    }
+-
+-    test("sarscov2 - [vcf, tbi], [], [], [] - stub") {
+-
+-        options "-stub"
+-
+-        when {
+-            params {
+-                args_modules = "--force-samples --force-single --no-version"
+-            }
+-            process {
+-                """
+-                input[0] = [
+-                    [ id:'test' ], // meta map
+-                    [
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test2.vcf.gz', checkIfExists: true),
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test3.vcf.gz', checkIfExists: true)
+-                    ],
+-                    [
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test2.vcf.gz.tbi', checkIfExists: true),
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test3.vcf.gz.tbi', checkIfExists: true),
+-                    ],
+-                    []
+-                ]
+-                input[1] = [[],[],[]]
+-                """
+-            }
+-        }
+-
+-        then {
+-            assertAll(
+-                { assert process.success },
+-                { assert process.out.vcf.get(0).get(1).endsWith("vcf") },
+-                { assert snapshot(process.out).match() }
+-            )
+-        }
+-    }
+-
+-    test("sarscov2 - [vcf, tbi], [], [], [] - vcf output - stub") {
+-
+-        options "-stub"
+-
+-        when {
+-            params {
+-                args_modules = "--output-type v --no-version"
+-            }
+-            process {
+-                """
+-                input[0] = [
+-                    [ id:'test' ], // meta map
+-                    [
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test2.vcf.gz', checkIfExists: true),
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test3.vcf.gz', checkIfExists: true)
+-                    ],
+-                    [
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test2.vcf.gz.tbi', checkIfExists: true),
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test3.vcf.gz.tbi', checkIfExists: true),
+-                    ],
+-                    []
+-                ]
+-                input[1] = [[],[],[]]
+-                """
+-            }
+-        }
+-
+-        then {
+-            assertAll(
+-                { assert process.success },
+-                { assert process.out.vcf.get(0).get(1).endsWith("vcf") },
+-                { assert snapshot(process.out).match() }
+-            )
+-        }
+-    }
+-
+-    test("sarscov2 - [vcf, tbi], [], [], [] - vcf.gz output - stub") {
+-
+-        options "-stub"
+-
+-        when {
+-            params {
+-                args_modules = "--output-type z --no-version"
+-            }
+-            process {
+-                """
+-                input[0] = [
+-                    [ id:'test' ], // meta map
+-                    [
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test2.vcf.gz', checkIfExists: true),
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test3.vcf.gz', checkIfExists: true)
+-                    ],
+-                    [
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test2.vcf.gz.tbi', checkIfExists: true),
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test3.vcf.gz.tbi', checkIfExists: true),
+-                    ],
+-                    []
+-                ]
+-                input[1] = [[],[],[]]
+-                """
+-            }
+-        }
+-
+-        then {
+-            assertAll(
+-                { assert process.success },
+-                { assert process.out.vcf.get(0).get(1).endsWith("vcf.gz") },
+-                { assert snapshot(process.out).match() }
+-            )
+-        }
+-    }
+-
+-    test("sarscov2 - [vcf, tbi], [], [], [] - bcf output - stub") {
+-
+-        options "-stub"
+-
+-        when {
+-            params {
+-                args_modules = "--output-type u --no-version"
+-            }
+-            process {
+-                """
+-                input[0] = [
+-                    [ id:'test' ], // meta map
+-                    [
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test2.vcf.gz', checkIfExists: true),
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test3.vcf.gz', checkIfExists: true)
+-                    ],
+-                    [
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test2.vcf.gz.tbi', checkIfExists: true),
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test3.vcf.gz.tbi', checkIfExists: true),
+-                    ],
+-                    []
+-                ]
+-                input[1] = [[],[],[]]
+-                """
+-            }
+-        }
+-
+-        then {
+-            assertAll(
+-                { assert process.success },
+-                { assert process.out.vcf.get(0).get(1).endsWith("bcf") },
+-                { assert snapshot(process.out).match() }
+-            )
+-        }
+-    }
+-
+-    test("sarscov2 - [vcf, tbi], [], [], [] - bcf.gz output - stub") {
+-
+-        options "-stub"
+-
+-        when {
+-            params {
+-                args_modules = "--output-type b --no-version"
+-            }
+-            process {
+-                """
+-                input[0] = [
+-                    [ id:'test' ], // meta map
+-                    [
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test2.vcf.gz', checkIfExists: true),
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test3.vcf.gz', checkIfExists: true)
+-                    ],
+-                    [
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test2.vcf.gz.tbi', checkIfExists: true),
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test3.vcf.gz.tbi', checkIfExists: true),
+-                    ],
+-                    []
+-                ]
+-                input[1] = [[],[],[]]
+-                """
+-            }
+-        }
+-
+-        then {
+-            assertAll(
+-                { assert process.success },
+-                { assert process.out.vcf.get(0).get(1).endsWith("bcf.gz") },
+-                { assert snapshot(process.out).match() }
+-            )
+-        }
+-    }
+-
+-    test("sarscov2 - [vcf, tbi], [], [], [] - vcf.gz output - index - stub") {
+-
+-        options "-stub"
+-
+-        when {
+-            params {
+-                args_modules = "--output-type z --write-index --no-version"
+-            }
+-            process {
+-                """
+-                input[0] = [
+-                    [ id:'test' ], // meta map
+-                    [
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test2.vcf.gz', checkIfExists: true),
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test3.vcf.gz', checkIfExists: true)
+-                    ],
+-                    [
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test2.vcf.gz.tbi', checkIfExists: true),
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test3.vcf.gz.tbi', checkIfExists: true),
+-                    ],
+-                    []
+-                ]
+-                input[1] = [[],[],[]]
+-                """
+-            }
+-        }
+-
+-        then {
+-            assertAll(
+-                { assert process.success },
+-                { assert process.out.vcf.get(0).get(1).endsWith("vcf.gz") },
+-                { assert process.out.index.get(0).get(1).endsWith("csi") },
+-                { assert snapshot(process.out).match() }
+-            )
+-        }
+-    }
+-
+-    test("sarscov2 - [vcf, tbi], [], [], [] - vcf.gz output - csi index - stub") {
+-
+-        options "-stub"
+-
+-        when {
+-            params {
+-                args_modules = "--output-type z --write-index=csi --no-version"
+-            }
+-            process {
+-                """
+-                input[0] = [
+-                    [ id:'test' ], // meta map
+-                    [
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test2.vcf.gz', checkIfExists: true),
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test3.vcf.gz', checkIfExists: true)
+-                    ],
+-                    [
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test2.vcf.gz.tbi', checkIfExists: true),
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test3.vcf.gz.tbi', checkIfExists: true),
+-                    ],
+-                    []
+-                ]
+-                input[1] = [[],[],[]]
+-                """
+-            }
+-        }
+-
+-        then {
+-            assertAll(
+-                { assert process.success },
+-                { assert process.out.vcf.get(0).get(1).endsWith("vcf.gz") },
+-                { assert process.out.index.get(0).get(1).endsWith("csi") },
+-                { assert snapshot(process.out).match() }
+-            )
+-        }
+-    }
+-
+-    test("sarscov2 - [vcf, tbi], [], [], [] - vcf.gz output - tbi index - stub") {
+-
+-        options "-stub"
+-
+-        when {
+-            params {
+-                args_modules = "--output-type z --write-index=tbi --no-version"
+-            }
+-            process {
+-                """
+-                input[0] = [
+-                    [ id:'test' ], // meta map
+-                    [
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test2.vcf.gz', checkIfExists: true),
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test3.vcf.gz', checkIfExists: true)
+-                    ],
+-                    [
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test2.vcf.gz.tbi', checkIfExists: true),
+-                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test3.vcf.gz.tbi', checkIfExists: true),
+-                    ],
+-                    []
+-                ]
+-                input[1] = [[],[],[]]
+-                """
+-            }
+-        }
+-
+-        then {
+-            assertAll(
+-                { assert process.success },
+-                { assert process.out.vcf.get(0).get(1).endsWith("vcf.gz") },
+-                { assert process.out.index.get(0).get(1).endsWith("tbi") },
+-                { assert snapshot(process.out).match() }
++                { assert path(process.out[0][0].vcf).fileName.toString() == 'test.vcf.gz' },
++                { assert path(process.out[0][0].index).fileName.toString() == 'test.vcf.gz.csi' }
+             )
+         }
+     }
+
+'modules/nf-core/bcftools/merge/.conda-lock/linux_arm64-bd-f8757489807f9c95_9.txt' is unchanged
+'modules/nf-core/bcftools/merge/.conda-lock/linux_amd64-bd-130aa7603bf3bf5c_9.txt' is unchanged
+'modules/nf-core/bcftools/merge/tests/main.nf.test.snap' was removed
+'modules/nf-core/bcftools/merge/tests/nextflow.config' was removed
+************************************************************

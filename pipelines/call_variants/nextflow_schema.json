@@ -59,8 +59,8 @@
                 "variant_caller": {
                     "type": "string",
                     "default": "bcftools_multisample",
-                    "enum": ["bcftools_multisample", "gatk"],
-                    "description": "Variant caller to use.",
+                    "enum": ["bcftools_multisample", "bcftools_single", "gatk"],
+                    "description": "Variant caller to use. bcftools_multisample calls all samples together. bcftools_single calls each sample to a gVCF and merges the gVCFs. gatk calls each sample to a gVCF and genotypes them together.",
                     "fa_icon": "fas fa-dna"
                 },
                 "callset_prefix": {
@@ -92,10 +92,10 @@
             }
         },
         "bcftools_options": {
-            "title": "BCFtools multi-sample options",
+            "title": "BCFtools options",
             "type": "object",
             "fa_icon": "fas fa-dna",
-            "description": "Options for --variant_caller bcftools_multisample.",
+            "description": "Options for --variant_caller bcftools_multisample and bcftools_single. --enable_group_samples and --enable_multiallelic_caller only apply to bcftools_multisample.",
             "properties": {
                 "enable_group_samples": {
                     "type": "boolean",
@@ -106,7 +106,7 @@
                 "enable_save_mpileup": {
                     "type": "boolean",
                     "default": false,
-                    "description": "Save the bcftools mpileup output.",
+                    "description": "Save the bcftools mpileup output. With bcftools_single, one file per sample and genome chunk.",
                     "fa_icon": "fas fa-save"
                 },
                 "enable_baq": {
@@ -117,13 +117,13 @@
                 "enable_multiallelic_caller": {
                     "type": "boolean",
                     "default": true,
-                    "description": "Use the multiallelic caller in bcftools call (--multiallelic-caller). When false, the consensus caller is used. Population grouping (--enable_group_samples) needs the multiallelic caller.",
+                    "description": "Use the multiallelic caller in bcftools call (--multiallelic-caller). When false, the consensus caller is used. Population grouping (--enable_group_samples) and bcftools_single need the multiallelic caller.",
                     "fa_icon": "fas fa-check"
                 },
                 "enable_variants_only": {
                     "type": "boolean",
                     "default": true,
-                    "description": "Output variant sites only in bcftools call (--variants-only). When false, every site, including invariant ones, is written.",
+                    "description": "Output variant sites only. With bcftools_multisample this is bcftools call --variants-only. With bcftools_single the merged gVCFs are cut to the sites with an alternate allele. When false, every site, including invariant ones, is written.",
                     "fa_icon": "fas fa-check"
                 },
                 "bcftools_mpileup_extra": {

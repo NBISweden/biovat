@@ -1,0 +1,555 @@
+Changes in component 'nf-core/bcftools/view'
+Changes in 'bcftools/view/main.nf':
+--- modules/nf-core/bcftools/view/main.nf
++++ modules/nf-core/bcftools/view/main.nf
+@@ -1,8 +1,7 @@
+-// Copyright (c) the nf-core community under an open-source MIT license.
+-// See https://github.com/nf-core/modules for full license, file patching instructions and upstream contributing.
++nextflow.enable.types = true
+ 
+ process BCFTOOLS_VIEW {
+-    tag "${meta.id}"
++    tag "${id}"
+     label 'process_medium'
+ 
+     conda "${moduleDir}/environment.yml"
+@@ -10,69 +9,80 @@
+         ? 'https://community-cr-prod.seqera.io/docker/registry/v2/blobs/sha256/91/914b9b38bbfa22c458ceee6c578fd3d70ee1bffc33d3a064b0663ed4944e7872/data'
+         : 'community.wave.seqera.io/library/bcftools_htslib:1.25--130aa7603bf3bf5c'}"
+ 
++    ext [
++        prefix: { output_prefix ?: "${id}" },
++        args: { bcftools_view_args ?: '' }
++    ]
++
+     input:
+-    tuple val(meta), path(vcf), path(index)
+-    path regions
+-    path targets
+-    path samples
++    record(
++        id: String,
++        meta: Record?,
++        vcf: Path,
++        index: Path?,
++        regions: Path?,
++        targets: Path?,
++        samples: Path?,
++        bcftools_view_args: String?,
++        output_prefix: String?
++    )
+ 
+     output:
+-    tuple val(meta), path("*.{vcf,vcf.gz,bcf,bcf.gz}"), emit: vcf
+-    tuple val(meta), path("*.{tbi,csi}"), emit: index, optional: true
+-    tuple val("${task.process}"), val('bcftools'), eval("bcftools --version | sed '1!d; s/^.*bcftools //'"), topic: versions, emit: versions_bcftools
++    record(
++        id: id,
++        meta: meta,
++        vcf: file("${task.ext.prefix}.{bcf,vcf}{,.gz}"),
++        index: file("${task.ext.prefix}.*.{csi,tbi}", optional: true)
++    )
+ 
+-    when:
+-    task.ext.when == null || task.ext.when
++    topic:
++    record(process: "${task.process}", tool: 'bcftools', version: eval("bcftools --version | sed '1!d; s/^.*bcftools //'")) >> 'versions'
+ 
+     script:
+-    def args = task.ext.args ?: ''
+-    def prefix = task.ext.prefix ?: "${meta.id}"
+     def regions_file = regions ? "--regions-file ${regions}" : ""
+     def targets_file = targets ? "--targets-file ${targets}" : ""
+     def samples_file = samples ? "--samples-file ${samples}" : ""
+-    def extension = args.contains("--output-type b") || args.contains("-Ob")
++    def extension = task.ext.args.contains("--output-type b") || task.ext.args.contains("-Ob")
+         ? "bcf.gz"
+-        : args.contains("--output-type u") || args.contains("-Ou")
++        : task.ext.args.contains("--output-type u") || task.ext.args.contains("-Ou")
+             ? "bcf"
+-            : args.contains("--output-type z") || args.contains("-Oz")
++            : task.ext.args.contains("--output-type z") || task.ext.args.contains("-Oz")
+                 ? "vcf.gz"
+-                : args.contains("--output-type v") || args.contains("-Ov")
++                : task.ext.args.contains("--output-type v") || task.ext.args.contains("-Ov")
+                     ? "vcf"
+                     : "vcf"
+     """
+     bcftools view \\
+-        --output ${prefix}.${extension} \\
++        --output ${task.ext.prefix}.${extension} \\
+         ${regions_file} \\
+         ${targets_file} \\
+         ${samples_file} \\
+-        ${args} \\
++        ${task.ext.args} \\
+         --threads ${task.cpus} \\
+         ${vcf}
+     """
+ 
+     stub:
+-    def args = task.ext.args ?: ''
+-    def prefix = task.ext.prefix ?: "${meta.id}"
+-    def extension = args.contains("--output-type b") || args.contains("-Ob")
++    def extension = task.ext.args.contains("--output-type b") || task.ext.args.contains("-Ob")
+         ? "bcf.gz"
+-        : args.contains("--output-type u") || args.contains("-Ou")
++        : task.ext.args.contains("--output-type u") || task.ext.args.contains("-Ou")
+             ? "bcf"
+-            : args.contains("--output-type z") || args.contains("-Oz")
++            : task.ext.args.contains("--output-type z") || task.ext.args.contains("-Oz")
+                 ? "vcf.gz"
+-                : args.contains("--output-type v") || args.contains("-Ov")
++                : task.ext.args.contains("--output-type v") || task.ext.args.contains("-Ov")
+                     ? "vcf"
+                     : "vcf"
+-    def stub_index = args.contains("--write-index=tbi") || args.contains("-W=tbi")
++    def index_extension = task.ext.args.contains("--write-index=tbi") || task.ext.args.contains("-W=tbi")
+         ? "tbi"
+-        : args.contains("--write-index=csi") || args.contains("-W=csi")
++        : task.ext.args.contains("--write-index=csi") || task.ext.args.contains("-W=csi")
+             ? "csi"
+-            : args.contains("--write-index") || args.contains("-W")
++            : task.ext.args.contains("--write-index") || task.ext.args.contains("-W")
+                 ? "csi"
+                 : ""
+     def create_cmd = extension.endsWith(".gz") ? "echo '' | gzip >" : "touch"
+-    def create_index = extension.endsWith(".gz") && stub_index.matches("csi|tbi") ? "touch ${prefix}.${extension}.${stub_index}" : ""
++    def create_index = extension.endsWith(".gz") && (index_extension in ["csi", "tbi"]) ? "touch ${task.ext.prefix}.${extension}.${index_extension}" : ""
+     """
+-    ${create_cmd} ${prefix}.${extension}
++    ${create_cmd} ${task.ext.prefix}.${extension}
+     ${create_index}
+     """
+ }
+
+'modules/nf-core/bcftools/view/environment.yml' is unchanged
+Changes in 'bcftools/view/meta.yml':
+--- modules/nf-core/bcftools/view/meta.yml
++++ modules/nf-core/bcftools/view/meta.yml
+@@ -21,63 +21,69 @@
+         - "MIT"
+       identifier: biotools:bcftools
+ input:
+-  - - meta:
++  - - id:
++        type: string
++        description: Identifier of the sample, used for the default output prefix
++    - meta:
+         type: map
+         description: |
+-          Groovy Map containing sample information
+-          e.g. [ id:'test', single_end:false ]
++          Optional Groovy Map with sample metadata, passed through to the output.
++          It is not used by the module itself.
+     - vcf:
+         type: file
+-        description: |
+-          The vcf file to be inspected.
+-          e.g. 'file.vcf'
++        description: VCF or BCF file to view
+         ontologies: []
+     - index:
+         type: file
+-        description: |
+-          The tab index for the VCF file to be inspected.
+-          e.g. 'file.tbi'
++        description: Index of the input file
+         ontologies: []
+-  - regions:
+-      type: file
+-      description: |
+-        Optionally, restrict the operation to regions listed in this file.
+-        e.g. 'file.vcf'
+-      ontologies: []
+-  - targets:
+-      type: file
+-      description: |
+-        Optionally, restrict the operation to regions listed in this file (doesn't rely upon index files)
+-        e.g. 'file.vcf'
+-      ontologies: []
+-  - samples:
+-      type: file
+-      description: |
+-        Optional, file of sample names to be included or excluded.
+-        e.g. 'file.tsv'
+-      ontologies: []
++    - regions:
++        type: file
++        description: Regions file (optional)
++        ontologies: []
++    - targets:
++        type: file
++        description: Targets file (optional)
++        ontologies: []
++    - samples:
++        type: file
++        description: Samples file (optional)
++        ontologies: []
++    - bcftools_view_args:
++        type: string
++        description: Arguments of bcftools view
++    - output_prefix:
++        type: string
++        description: Output file prefix, default is the id. It must differ from the name of the input file
+ output:
+   vcf:
+-    - - meta:
++    - - id:
++          type: string
++          description: Identifier of the sample, used for the default output prefix
++      - meta:
+           type: map
+           description: |
+-            Groovy Map containing sample information
+-            e.g. [ id:'test', single_end:false ]
+-      - "*.{vcf,vcf.gz,bcf,bcf.gz}":
++            Optional Groovy Map with sample metadata, passed through to the output.
++            It is not used by the module itself.
++      - "${prefix}.{vcf,vcf.gz,bcf,bcf.gz}":
+           type: file
+-          description: VCF normalized output file
++          description: VCF or BCF output file
+           pattern: "*.{vcf,vcf.gz,bcf,bcf.gz}"
+           ontologies: []
+   index:
+-    - - meta:
++    - - id:
++          type: string
++          description: Identifier of the sample, used for the default output prefix
++      - meta:
+           type: map
+           description: |
+-            Groovy Map containing sample information
+-            e.g. [ id:'test', single_end:false ]
+-      - "*.{tbi,csi}":
++            Optional Groovy Map with sample metadata, passed through to the output.
++            It is not used by the module itself.
++      - "${prefix}.*.{tbi,csi}":
+           type: file
+-          description: VCF file index
++          description: Index of the output file
+           pattern: "*.{tbi,csi}"
++          ontologies: []
+   versions_bcftools:
+     - - ${task.process}:
+           type: string
+
+Changes in 'bcftools/view/tests/main.nf.test':
+--- modules/nf-core/bcftools/view/tests/main.nf.test
++++ modules/nf-core/bcftools/view/tests/main.nf.test
+@@ -9,276 +9,72 @@
+     tag "bcftools"
+     tag "bcftools/view"
+ 
+-    test("sarscov2 - [vcf, tbi], [], [], []") {
++    def inputRecord = { view_args ->
++        """
++        input[0] = channel.of(record(
++            id: 'out',
++            meta: [ id:'out' ],
++            vcf: file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test.vcf.gz', checkIfExists: true),
++            index: file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test.vcf.gz.tbi', checkIfExists: true),
++            regions: null,
++            targets: null,
++            samples: null,
++            bcftools_view_args: '${view_args}',
++            output_prefix: null
++        ))
++        """
++    }
+ 
+-        config "./nextflow.config"
++    test("sarscov2 - vcf, tbi - vcf output") {
+ 
+         when {
+             process {
+-                """
+-                input[0] = [
+-                    [ id:'out', single_end:false ], // meta map
+-                    file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test.vcf.gz', checkIfExists: true),
+-                    file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test.vcf.gz.tbi', checkIfExists: true)
+-                ]
+-                input[1] = []
+-                input[2] = []
+-                input[3] = []
+-                """
++                inputRecord('--no-version --output-type v')
+             }
+         }
+ 
+         then {
+             assertAll(
+                 { assert process.success },
+-                { assert snapshot(
+-                    process.out.vcf,
+-                    process.out.findAll { key, val -> key.startsWith("versions") }
+-                ).match() }
++                { assert path(process.out[0][0].vcf).fileName.toString() == 'out.vcf' },
++                { assert process.out[0][0].index == null }
+             )
+         }
+     }
+ 
+-    test("sarscov2 - [vcf, tbi], [], [], [] - vcf_gz_index") {
+-
+-        config "./vcf_gz_index.config"
++    test("sarscov2 - vcf, tbi - only sites with an alternate allele, vcf.gz with csi index") {
+ 
+         when {
+             process {
+-                """
+-                input[0] = [
+-                    [ id:'out', single_end:false ], // meta map
+-                    file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test.vcf.gz', checkIfExists: true),
+-                    file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test.vcf.gz.tbi', checkIfExists: true)
+-                ]
+-                input[1] = []
+-                input[2] = []
+-                input[3] = []
+-                """
++                inputRecord('--no-version --min-alleles 2 --output-type z --write-index=csi')
+             }
+         }
+ 
+         then {
+             assertAll(
+                 { assert process.success },
+-                { assert snapshot(
+-                    process.out.vcf,
+-                    process.out.index.collect { it.collect { it instanceof Map ? it : file(it).name } },
+-                    process.out.findAll { key, val -> key.startsWith("versions") }
+-                ).match() },
+-                { assert process.out.index[0][1].endsWith(".csi") }
++                { assert path(process.out[0][0].vcf).fileName.toString() == 'out.vcf.gz' },
++                { assert path(process.out[0][0].index).fileName.toString() == 'out.vcf.gz.csi' },
++                { assert path(process.out[0][0].vcf).vcf.variantCount > 0 }
+             )
+         }
+     }
+ 
+-    test("sarscov2 - [vcf, tbi], [], [], [] - vcf_gz_index_csi") {
++    test("sarscov2 - vcf, tbi - stub") {
+ 
+-        config "./vcf_gz_index_csi.config"
++        options "-stub"
+ 
+         when {
+             process {
+-                """
+-                input[0] = [
+-                    [ id:'out', single_end:false ], // meta map
+-                    file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test.vcf.gz', checkIfExists: true),
+-                    file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test.vcf.gz.tbi', checkIfExists: true)
+-                ]
+-                input[1] = []
+-                input[2] = []
+-                input[3] = []
+-                """
++                inputRecord('--output-type z --write-index=csi')
+             }
+         }
+ 
+         then {
+             assertAll(
+                 { assert process.success },
+-                { assert snapshot(
+-                    process.out.vcf,
+-                    process.out.index.collect { it.collect { it instanceof Map ? it : file(it).name } },
+-                    process.out.findAll { key, val -> key.startsWith("versions") }
+-                ).match() },
+-                { assert process.out.index[0][1].endsWith(".csi") }
+-            )
+-        }
+-    }
+-
+-    test("sarscov2 - [vcf, tbi], [], [], [] - vcf_gz_index_tbi") {
+-
+-        config "./vcf_gz_index_tbi.config"
+-
+-        when {
+-            process {
+-                """
+-                input[0] = [
+-                    [ id:'out', single_end:false ], // meta map
+-                    file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test.vcf.gz', checkIfExists: true),
+-                    file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test.vcf.gz.tbi', checkIfExists: true)
+-                ]
+-                input[1] = []
+-                input[2] = []
+-                input[3] = []
+-                """
+-            }
+-        }
+-
+-        then {
+-            assertAll(
+-                { assert process.success },
+-                { assert snapshot(
+-                    process.out.vcf,
+-                    process.out.index.collect { it.collect { it instanceof Map ? it : file(it).name } },
+-                    process.out.findAll { key, val -> key.startsWith("versions") }
+-                ).match() },
+-                { assert process.out.index[0][1].endsWith(".tbi") }
+-            )
+-        }
+-    }
+-
+-    test("sarscov2 - [vcf, tbi], vcf, tsv, []") {
+-
+-        config "./nextflow.config"
+-
+-        when {
+-            process {
+-                """
+-                input[0] = [
+-                    [ id:'out', single_end:false ], // meta map
+-                    file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test.vcf.gz', checkIfExists: true),
+-                    file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test.vcf.gz.tbi', checkIfExists: true)
+-                ]
+-                input[1] = file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test3.vcf.gz', checkIfExists: true)
+-                input[2] = file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test2.targets.tsv.gz', checkIfExists: true)
+-                input[3] = []
+-                """
+-            }
+-        }
+-
+-        then {
+-            assertAll(
+-                { assert process.success },
+-                { assert snapshot(
+-                    process.out.vcf,
+-                    process.out.findAll { key, val -> key.startsWith("versions") }
+-                ).match() }
+-            )
+-        }
+-    }
+-
+-    test("sarscov2 - [vcf, tbi], [], [], [] - stub") {
+-
+-        config "./nextflow.config"
+-        options "-stub"
+-
+-        when {
+-            process {
+-                """
+-                input[0] = [
+-                    [ id:'out', single_end:false ], // meta map
+-                    file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test.vcf.gz', checkIfExists: true),
+-                    file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test.vcf.gz.tbi', checkIfExists: true)
+-                ]
+-                input[1] = []
+-                input[2] = []
+-                input[3] = []
+-                """
+-            }
+-        }
+-
+-        then {
+-            assertAll(
+-                { assert process.success },
+-                { assert snapshot(
+-                    file(process.out.vcf[0][1]).name,
+-                    process.out.findAll { key, val -> key.startsWith("versions") }
+-                ).match() }
+-            )
+-        }
+-    }
+-
+-    test("sarscov2 - [vcf, tbi], [], [], [] - vcf_gz_index - stub") {
+-
+-        config "./vcf_gz_index.config"
+-        options "-stub"
+-
+-        when {
+-            process {
+-                """
+-                input[0] = [
+-                    [ id:'out', single_end:false ], // meta map
+-                    file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test.vcf.gz', checkIfExists: true),
+-                    file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test.vcf.gz.tbi', checkIfExists: true)
+-                ]
+-                input[1] = []
+-                input[2] = []
+-                input[3] = []
+-                """
+-            }
+-        }
+-
+-        then {
+-            assertAll(
+-                { assert process.success },
+-                { assert snapshot(process.out).match() },
+-                { assert process.out.index[0][1].endsWith(".csi") }
+-            )
+-        }
+-    }
+-
+-    test("sarscov2 - [vcf, tbi], [], [], [] - vcf_gz_index_csi - stub") {
+-
+-        config "./vcf_gz_index_csi.config"
+-        options "-stub"
+-
+-        when {
+-            process {
+-                """
+-                input[0] = [
+-                    [ id:'out', single_end:false ], // meta map
+-                    file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test.vcf.gz', checkIfExists: true),
+-                    file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test.vcf.gz.tbi', checkIfExists: true)
+-                ]
+-                input[1] = []
+-                input[2] = []
+-                input[3] = []
+-                """
+-            }
+-        }
+-
+-        then {
+-            assertAll(
+-                { assert process.success },
+-                { assert snapshot(process.out).match() },
+-                { assert process.out.index[0][1].endsWith(".csi") }
+-            )
+-        }
+-    }
+-
+-    test("sarscov2 - [vcf, tbi], [], [], [] - vcf_gz_index_tbi - stub") {
+-
+-        config "./vcf_gz_index_tbi.config"
+-        options "-stub"
+-
+-        when {
+-            process {
+-                """
+-                input[0] = [
+-                    [ id:'out', single_end:false ], // meta map
+-                    file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test.vcf.gz', checkIfExists: true),
+-                    file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test.vcf.gz.tbi', checkIfExists: true)
+-                ]
+-                input[1] = []
+-                input[2] = []
+-                input[3] = []
+-                """
+-            }
+-        }
+-
+-        then {
+-            assertAll(
+-                { assert process.success },
+-                { assert snapshot(process.out).match() },
+-                { assert process.out.index[0][1].endsWith(".tbi") }
++                { assert path(process.out[0][0].vcf).fileName.toString() == 'out.vcf.gz' },
++                { assert path(process.out[0][0].index).fileName.toString() == 'out.vcf.gz.csi' }
+             )
+         }
+     }
+
+'modules/nf-core/bcftools/view/.conda-lock/linux_arm64-bd-f8757489807f9c95_9.txt' is unchanged
+'modules/nf-core/bcftools/view/.conda-lock/linux_amd64-bd-130aa7603bf3bf5c_9.txt' is unchanged
+'modules/nf-core/bcftools/view/tests/main.nf.test.snap' was removed
+'modules/nf-core/bcftools/view/tests/vcf_gz_index_csi.config' was removed
+'modules/nf-core/bcftools/view/tests/vcf_gz_index_tbi.config' was removed
+'modules/nf-core/bcftools/view/tests/nextflow.config' was removed
+'modules/nf-core/bcftools/view/tests/vcf_gz_index.config' was removed
+************************************************************

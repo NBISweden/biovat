@@ -7,6 +7,9 @@ nextflow.enable.types = true
 
 include { SPLITGENOME                  } from '../../modules/local/splitgenome/main'
 include { BCFTOOLS_MPILEUP_MULTISAMPLE } from '../../modules/local/bcftools/mpileup_multisample/main'
+include { BCFTOOLS_MPILEUP             } from '../../modules/nf-core/bcftools/mpileup/main'
+include { BCFTOOLS_MERGE               } from '../../modules/nf-core/bcftools/merge/main'
+include { BCFTOOLS_VIEW                } from '../../modules/nf-core/bcftools/view/main'
 include { BCFTOOLS_CONCAT              } from '../../modules/nf-core/bcftools/concat/main'
 include { GATK4_HAPLOTYPECALLER        } from '../../modules/nf-core/gatk4/haplotypecaller/main'
 include { GATK4_GENOMICSDBIMPORT       } from '../../modules/nf-core/gatk4/genomicsdbimport/main'
@@ -42,15 +45,15 @@ params {
     samplesheet               : Channel<AlignmentSample>? // alignments to call, as a CSV with the columns sample, library_id, platform, single_end, alignment and index
     alignments                : Channel<Alignment>?     // alternative to the samplesheet: alignments with their meta record, from a YAML or JSON file or a calling pipeline
     sample_metadata           : Channel<SampleMetadata>? // sample metadata (CSV with the columns sample and population), only used with group_samples
-    variant_caller            : String = 'bcftools_multisample' // variant caller: 'bcftools_multisample' or 'gatk'
+    variant_caller            : String = 'bcftools_multisample' // variant caller: 'bcftools_multisample', 'bcftools_single' or 'gatk'
     chunk_size                : Integer?                // chunk size (bp) for splitting the genome, default is dynamic
     min_length                : Integer = 1000          // minimum contig length (bp) to be called
     callset_prefix            : String = 'all_samples'  // file name prefix of the VCF with all samples
     enable_group_samples      : Boolean = false         // group samples into populations (bcftools_multisample only), needs sample_metadata
-    enable_save_mpileup       : Boolean = false         // keep the bcftools mpileup output (bcftools_multisample only)
-    enable_baq                : Boolean = false         // compute base alignment quality in bcftools mpileup (bcftools_multisample only)
-    enable_multiallelic_caller: Boolean = true          // bcftools call --multiallelic-caller, else --consensus-caller (bcftools_multisample only)
-    enable_variants_only      : Boolean = true          // bcftools call --variants-only, else write every site (bcftools_multisample only)
+    enable_save_mpileup       : Boolean = false         // keep the bcftools mpileup output (bcftools_multisample and bcftools_single)
+    enable_baq                : Boolean = false         // compute base alignment quality in bcftools mpileup (bcftools_multisample and bcftools_single)
+    enable_multiallelic_caller: Boolean = true          // bcftools call --multiallelic-caller, else --consensus-caller (bcftools_multisample only, bcftools_single always uses the multiallelic caller)
+    enable_variants_only      : Boolean = true          // bcftools call --variants-only (false: write every site). bcftools_single, gVCF covers every site. When true, REF blocks of merged gVCFs are subsequently dropped
     bcftools_mpileup_extra    : String = ''             // additional arguments for bcftools mpileup
     bcftools_call_extra       : String = ''             // additional arguments for bcftools call
     fasta                     : Value<Path>?            // reference fasta, required
@@ -74,8 +77,8 @@ workflow {
     if ( !params.fasta || !params.fai ) {
         error "Variant calling requires --fasta and --fai"
     }
-    if ( !(params.variant_caller in [ 'bcftools_multisample', 'gatk' ]) ) {
-        error "Unknown variant_caller '${params.variant_caller}', expected bcftools_multisample or gatk"
+    if ( !(params.variant_caller in [ 'bcftools_multisample', 'bcftools_single', 'gatk' ]) ) {
+        error "Unknown variant_caller '${params.variant_caller}', expected bcftools_multisample, bcftools_single or gatk"
     }
     if ( params.variant_caller == 'gatk' && !params.dict ) {
         error "--variant_caller gatk requires --dict"
@@ -91,6 +94,9 @@ workflow {
     }
     if ( params.enable_group_samples && !params.enable_multiallelic_caller ) {
         error "Population grouping with --enable_group_samples requires the multiallelic caller. Set --enable_multiallelic_caller true or remove --enable_group_samples"
+    }
+    if ( params.variant_caller == 'bcftools_single' && !params.enable_multiallelic_caller ) {
+        error "--variant_caller bcftools_single writes gVCFs, which bcftools call only does with the multiallelic caller. Set --enable_multiallelic_caller true or use --variant_caller bcftools_multisample"
     }
     reference = REFERENCE_VALUE(params.fasta, params.fai, true)
     if ( params.variant_caller == 'gatk' ) {
@@ -208,6 +214,97 @@ workflow {
         )
         chunk_calls = mpileup_calls.map { out -> record(meta: out.meta, chunk: out.meta.chunk, vcf: out.vcf, index: out.index) }
         mpileup     = mpileup_calls
+            .filter { out -> out.mpileup != null }
+            .map { out -> record(meta: out.meta, mpileup: out.mpileup) }
+    }
+
+    // bcftools: per-sample calling to gVCFs, then merging the gVCFs of each chunk. Samples are called one by one, so a
+    // site is not genotyped again across samples, unlike bcftools_multisample and gatk
+    if ( params.variant_caller == 'bcftools_single' ) {
+        // BCFTOOLS_MPILEUP (mpileup | call | reheader | view) in gVCF mode, for each sample and chunk
+        single_calls = BCFTOOLS_MPILEUP(
+            alignments
+                .combine(bed_intervals)
+                .combine(reference)
+                .map { aln, bed, ref ->
+                    record(
+                        id                   : aln.id,
+                        meta                 : record(pl: aln.meta.pl, chunk: bed.chunk),
+                        bam                  : aln.alignment,
+                        index                : aln.index,
+                        intervals_mpileup    : bed.chunk_bed,
+                        fasta                : ref.fasta,
+                        fai                  : ref.fai,
+                        save_mpileup         : params.enable_save_mpileup,
+                        // --gvcf 0 puts every non-variant site in a block. FORMAT/DP is what the blocks are made from
+                        bcftools_mpileup_args: [ params.enable_baq ? '' : '--no-BAQ', '--annotate FORMAT/DP,FORMAT/AD', params.bcftools_mpileup_extra ].findAll { arg -> arg != '' }.join(' '),
+                        bcftools_call_args   : [ '--multiallelic-caller', '--gvcf 0', params.bcftools_call_extra ].findAll { arg -> arg != '' }.join(' '),
+                        bcftools_view_args   : '--output-type z --write-index=csi',
+                        // the chunk is part of the name, as the gVCFs of all chunks of a sample are different files
+                        output_prefix        : "${aln.id}.${bed.chunk}"
+                    )
+                }
+        )
+        // Merge the gVCFs of a chunk and platform callset. The index files are only staged next to the gVCFs, so they are
+        // grouped on their own to get a bag
+        gvcfs_by_chunk = single_calls
+            .map { out ->
+                def callset = params.callset_prefix + '.' + out.meta.pl
+                tuple(record(id: callset + '.' + out.meta.chunk, callset: callset, chunk: out.meta.chunk), record(sample: out.id, gvcf: out.vcf))
+            }
+            .groupBy()
+            .map { group, gvcfs ->
+                // sort by sample id so the VCF sample columns don't depend on channel arrival order
+                def sorted = gvcfs.toSorted { left, right -> left.sample <=> right.sample }
+                record(id: group.id, callset: group.callset, chunk: group.chunk, samples: sorted.collect { gvcf -> gvcf.sample }, gvcfs: sorted.collect { gvcf -> gvcf.gvcf }.toList())
+            }
+        gvcf_indexes_by_chunk = single_calls
+            .map { out -> tuple(record(id: params.callset_prefix + '.' + out.meta.pl + '.' + out.meta.chunk), out.index) }
+            .groupBy()
+            .map { group, indexes -> record(id: group.id, tbis: indexes) }
+        merged = BCFTOOLS_MERGE(
+            gvcfs_by_chunk
+                .join(gvcf_indexes_by_chunk, by: 'id')
+                .join(bed_intervals, by: 'chunk')
+                .combine(reference)
+                .map { chunk, ref ->
+                    record(
+                        id                 : chunk.id,
+                        meta               : record(group_id: chunk.callset, samples: chunk.samples, chunk: chunk.chunk, n_chunks: chunk.n_chunks),
+                        // the sorted file names would give the order of the samples, and the ids sort like the names
+                        vcfs               : chunk.gvcfs,
+                        tbis               : chunk.tbis,
+                        bed                : null,
+                        fasta              : ref.fasta,
+                        fai                : ref.fai,
+                        // --gvcf takes the reference, by its file name in the task. --force-single allows a callset of one sample
+                        bcftools_merge_args: "--gvcf ${ref.fasta.name} --force-single --output-type z --write-index=csi",
+                        output_prefix      : params.enable_variants_only ? "${chunk.id}.merged" : null
+                    )
+                }
+        )
+        chunk_calls = merged.map { out -> record(meta: out.meta, chunk: out.meta.chunk, vcf: out.vcf, index: out.index) }
+        // The merged gVCFs have a block for every stretch of reference sites. Drop the records without an alternate allele,
+        // as the other callers do, unless --enable_variants_only is off
+        if ( params.enable_variants_only ) {
+            variants = BCFTOOLS_VIEW(
+                merged.map { out ->
+                    record(
+                        id                : out.id,
+                        meta              : out.meta,
+                        vcf               : out.vcf,
+                        index             : out.index,
+                        regions           : null,
+                        targets           : null,
+                        samples           : null,
+                        bcftools_view_args: '--min-alleles 2 --output-type z --write-index=csi',
+                        output_prefix     : null
+                    )
+                }
+            )
+            chunk_calls = variants.map { out -> record(meta: out.meta, chunk: out.meta.chunk, vcf: out.vcf, index: out.index) }
+        }
+        mpileup = single_calls
             .filter { out -> out.mpileup != null }
             .map { out -> record(meta: out.meta, mpileup: out.mpileup) }
     }

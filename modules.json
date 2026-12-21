@@ -11,11 +11,29 @@
                         "installed_by": ["modules"],
                         "patch": "modules/nf-core/bcftools/concat/bcftools-concat.diff"
                     },
+                    "bcftools/merge": {
+                        "branch": "master",
+                        "git_sha": "b489eb2587cb508cc9eef65c53f04f7419b5f6d9",
+                        "installed_by": ["modules"],
+                        "patch": "modules/nf-core/bcftools/merge/bcftools-merge.diff"
+                    },
+                    "bcftools/mpileup": {
+                        "branch": "master",
+                        "git_sha": "b489eb2587cb508cc9eef65c53f04f7419b5f6d9",
+                        "installed_by": ["modules"],
+                        "patch": "modules/nf-core/bcftools/mpileup/bcftools-mpileup.diff"
+                    },
                     "bcftools/stats": {
                         "branch": "master",
                         "git_sha": "feef37435aea56816adf4b3bde1fc76aac327a8d",
                         "installed_by": ["modules"],
                         "patch": "modules/nf-core/bcftools/stats/bcftools-stats.diff"
+                    },
+                    "bcftools/view": {
+                        "branch": "master",
+                        "git_sha": "b489eb2587cb508cc9eef65c53f04f7419b5f6d9",
+                        "installed_by": ["modules"],
+                        "patch": "modules/nf-core/bcftools/view/bcftools-view.diff"
                     },
                     "bwa/index": {
                         "branch": "master",
