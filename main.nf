@@ -24,6 +24,7 @@ include { validateReferenceGates  } from './subworkflows/local/utils_nfcore_biov
 include { rikerActive             } from './subworkflows/local/utils_nfcore_biovat_pipeline'
 include { isLongReadPlatform      } from './subworkflows/local/utils_nfcore_biovat_pipeline'
 include { logRootCause            } from './subworkflows/local/utils_stage_help/main'
+include { checkParabricksMarkdup  } from './subworkflows/local/utils_stage_help/main'
 include { REFERENCE_UTILS         } from './subworkflows/local/utils_reference/main'
 include { paramsSummaryMap        } from 'plugin/nf-schema'
 include { paramsSummaryMultiqc    } from './subworkflows/nf-core/utils_nfcore_pipeline'
@@ -149,6 +150,9 @@ workflow {
         params.show_hidden,
         enable
     )
+    if ( enable.mark_duplicates ) {
+        checkParabricksMarkdup(params.duplicate_marker, params.enable_remove_duplicates)
+    }
 
     // 'requires' is a record of internal dependency relationships
     // MERGE_TO_LIBRARY (readgroup -> library) and MERGE_TO_SAMPLE (library -> sample, post-deduplication)

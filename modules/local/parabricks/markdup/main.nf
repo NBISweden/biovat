@@ -1,35 +1,50 @@
+nextflow.enable.types = true
+
 process PARABRICKS_MARKDUP {
-    tag "${meta.id}"
+    tag "${id}"
     label 'process_high'
     label 'process_gpu'
 
     container "nvcr.io/nvidia/clara/clara-parabricks:4.7.1-1"
 
+    ext [
+        prefix: { output_prefix ?: "${id}" },
+        args: { parabricks_bamsort_args ?: '' },
+        args2: { parabricks_markdup_args ?: '' }
+    ]
+
     input:
-    tuple val(meta), path(bam)
-    tuple val(meta2), path(fasta), path(fai)
+    record(
+        id: String,
+        meta: Record?,
+        alignment: Path,
+        fasta: Path?,
+        parabricks_bamsort_args: String?,
+        parabricks_markdup_args: String?,
+        output_prefix: String?
+    )
 
     output:
-    tuple val(meta), path("*.bam"), emit: bam, optional: true
-    tuple val(meta), path("*.cram"), emit: cram, optional: true
-    tuple val(meta), path("*.metrics.txt"), emit: metrics
-    tuple val("${task.process}"), val('parabricks'), eval("pbrun version | grep -m1 '^pbrun:' | sed 's/^pbrun:[[:space:]]*//'"), topic: versions, emit: versions_parabricks
+    record(
+        id: id,
+        meta: meta,
+        bam: file("*.bam", optional: true),
+        cram: file("*.cram", optional: true),
+        metrics: file("*.metrics.txt")
+    )
 
-    when:
-    task.ext.when == null || task.ext.when
+    topic:
+    record(process: "${task.process}", tool: 'parabricks', version: eval("pbrun version | grep -m1 '^pbrun:' | sed 's/^pbrun:[[:space:]]*//'")) >> 'versions'
 
     script:
     // Exit if running this module with -profile conda / -profile mamba
     if (workflow.profile.tokenize(',').intersect(['conda', 'mamba']).size() >= 1) {
         error("Parabricks module does not support Conda. Please use Docker / Singularity / Podman instead.")
     }
-    def args      = task.ext.args ?: ''
-    def args2     = task.ext.args2 ?: ''
-    def prefix    = task.ext.prefix ?: "${meta.id}"
     def reference = fasta ? "--ref ${fasta}" : ''
     // pbrun infers the output format (BAM or CRAM) from the --out-bam filename
     // extension, so match whatever format the input alignment is in.
-    def suffix    = bam.getExtension()
+    def suffix    = alignment.getExtension()
     """
     # pbrun markdup requires queryname-sorted input, but the pipeline supplies
     # coordinate-sorted, indexed BAMs/CRAMs, so presort with bamsort first. The
@@ -39,10 +54,10 @@ process PARABRICKS_MARKDUP {
     pbrun \\
         bamsort \\
         ${reference} \\
-        --in-bam ${bam} \\
+        --in-bam ${alignment} \\
         --out-bam queryname_sorted.bam \\
         --sort-order queryname \\
-        ${args}
+        ${task.ext.args}
 
     # NOT passing --markdups-assume-sortorder-queryname to markdup: leaving it
     # unset keeps markdup's output equivalent to GATK MarkDuplicates run on a
@@ -51,19 +66,17 @@ process PARABRICKS_MARKDUP {
         markdup \\
         ${reference} \\
         --in-bam queryname_sorted.bam \\
-        --out-bam ${prefix}.${suffix} \\
-        --out-duplicate-metrics ${prefix}.metrics.txt \\
-        ${args2}
+        --out-bam ${task.ext.prefix}.${suffix} \\
+        --out-duplicate-metrics ${task.ext.prefix}.metrics.txt \\
+        ${task.ext.args2}
 
     rm queryname_sorted.bam
     """
 
     stub:
-    def prefix = task.ext.prefix ?: "${meta.id}"
-    def suffix = bam.getExtension()
+    def suffix = alignment.getExtension()
     """
-    touch ${prefix}.${suffix}
-    touch ${prefix}.metrics.txt
+    touch ${task.ext.prefix}.${suffix}
+    touch ${task.ext.prefix}.metrics.txt
     """
-
 }
