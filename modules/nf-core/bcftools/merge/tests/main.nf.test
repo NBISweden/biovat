@@ -1,0 +1,118 @@
+nextflow_process {
+
+    name "Test Process BCFTOOLS_MERGE"
+    script "../main.nf"
+    process "BCFTOOLS_MERGE"
+
+    tag "modules"
+    tag "modules_nfcore"
+    tag "bcftools"
+    tag "bcftools/merge"
+
+    test("homo_sapiens - two gVCFs, bed, fasta - vcf.gz output") {
+
+        when {
+            process {
+                """
+                input[0] = channel.of(record(
+                    id: 'test',
+                    meta: [ id:'test' ],
+                    vcfs: [
+                        file(params.modules_testdata_base_path + 'genomics/homo_sapiens/illumina/gvcf/test.genome.vcf.gz', checkIfExists: true),
+                        file(params.modules_testdata_base_path + 'genomics/homo_sapiens/illumina/gvcf/test2.genome.vcf.gz', checkIfExists: true)
+                    ],
+                    tbis: [
+                        file(params.modules_testdata_base_path + 'genomics/homo_sapiens/illumina/gvcf/test.genome.vcf.gz.tbi', checkIfExists: true),
+                        file(params.modules_testdata_base_path + 'genomics/homo_sapiens/illumina/gvcf/test2.genome.vcf.gz.tbi', checkIfExists: true)
+                    ],
+                    bed: file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/genome.bed', checkIfExists: true),
+                    fasta: file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/genome.fasta', checkIfExists: true),
+                    fai: file(params.modules_testdata_base_path + 'genomics/homo_sapiens/genome/genome.fasta.fai', checkIfExists: true),
+                    bcftools_merge_args: '--force-samples --no-version --output-type z --write-index=csi --gvcf genome.fasta',
+                    output_prefix: null
+                ))
+                """
+            }
+        }
+
+        then {
+            def out = process.out[0][0]
+            assertAll(
+                { assert process.success },
+                { assert path(out.vcf).fileName.toString() == 'test.vcf.gz' },
+                { assert path(out.index).fileName.toString() == 'test.vcf.gz.csi' },
+                { assert path(out.vcf).vcf.sampleCount == 2 }
+            )
+        }
+    }
+
+    test("sarscov2 - one VCF, force single") {
+
+        when {
+            process {
+                """
+                input[0] = channel.of(record(
+                    id: 'test',
+                    meta: null,
+                    vcfs: [
+                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test2.vcf.gz', checkIfExists: true)
+                    ],
+                    tbis: [
+                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test2.vcf.gz.tbi', checkIfExists: true)
+                    ],
+                    bed: null,
+                    fasta: file(params.modules_testdata_base_path + 'genomics/sarscov2/genome/genome.fasta', checkIfExists: true),
+                    fai: null,
+                    bcftools_merge_args: '--force-single --no-version',
+                    output_prefix: null
+                ))
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert path(process.out[0][0].vcf).fileName.toString() == 'test.vcf' },
+                { assert path(process.out[0][0].vcf).vcf.sampleCount == 1 }
+            )
+        }
+    }
+
+    test("sarscov2 - two VCFs - stub") {
+
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = channel.of(record(
+                    id: 'test',
+                    meta: null,
+                    vcfs: [
+                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test2.vcf.gz', checkIfExists: true),
+                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test3.vcf.gz', checkIfExists: true)
+                    ],
+                    tbis: [
+                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test2.vcf.gz.tbi', checkIfExists: true),
+                        file(params.modules_testdata_base_path + 'genomics/sarscov2/illumina/vcf/test3.vcf.gz.tbi', checkIfExists: true)
+                    ],
+                    bed: null,
+                    fasta: file(params.modules_testdata_base_path + 'genomics/sarscov2/genome/genome.fasta', checkIfExists: true),
+                    fai: null,
+                    bcftools_merge_args: '--output-type z --write-index=csi',
+                    output_prefix: null
+                ))
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert path(process.out[0][0].vcf).fileName.toString() == 'test.vcf.gz' },
+                { assert path(process.out[0][0].index).fileName.toString() == 'test.vcf.gz.csi' }
+            )
+        }
+    }
+}
