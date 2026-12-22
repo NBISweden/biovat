@@ -1,33 +1,8 @@
 Changes in component 'nf-core/parabricks/fq2bam'
-Changes in 'parabricks/fq2bam/meta.yml':
---- modules/nf-core/parabricks/fq2bam/meta.yml
-+++ modules/nf-core/parabricks/fq2bam/meta.yml
-@@ -15,11 +15,17 @@
-       licence: ["custom"]
-       identifier: ""
- input:
--  - - meta:
-+  - - id:
-+        type: string
-+        description: Sample identifier, used for the task tag and the default output prefix
-+    - meta:
-         type: map
-         description: |
--          Groovy Map containing sample information
--          e.g. [ id:'test', single_end:false ]
-+          Optional Groovy Map with sample information, passed on to the output.
-+          It is not used by the process itself
-+    - single_end:
-+        type: boolean
-+        description: Whether the reads are single-end (false for paired-end)
-     - reads:
-         type: file
-         description: fastq.gz files
-
 Changes in 'parabricks/fq2bam/main.nf':
 --- modules/nf-core/parabricks/fq2bam/main.nf
 +++ modules/nf-core/parabricks/fq2bam/main.nf
-@@ -1,5 +1,7 @@
+@@ -1,48 +1,64 @@
 +nextflow.enable.types = true
 +
  process PARABRICKS_FQ2BAM {
@@ -36,15 +11,16 @@ Changes in 'parabricks/fq2bam/main.nf':
      label 'process_high'
      label 'process_gpu'
      // needed by the module to run on a cluster because we need to copy the fasta reference, see https://github.com/nf-core/modules/issues/9230
-@@ -7,42 +9,56 @@
+     stageInMode 'copy'
  
-     container "nvcr.io/nvidia/clara/clara-parabricks:4.7.1-1"
- 
+-    container "nvcr.io/nvidia/clara/clara-parabricks:4.7.1-1"
++    container "nvcr.io/nvidia/clara/clara-parabricks:4.8.0-1"
++
 +    ext [
 +        prefix: { output_prefix ?: "${id}" },
 +        args: { parabricks_fq2bam_args ?: '' }
 +    ]
-+
+ 
      input:
 -    tuple val(meta), path(reads)
 -    tuple val(meta2), path(fasta)
@@ -155,6 +131,31 @@ Changes in 'parabricks/fq2bam/main.nf':
      ${known_sites_output}
      ${qc_metrics_output}
      ${duplicate_metrics_output}
+
+Changes in 'parabricks/fq2bam/meta.yml':
+--- modules/nf-core/parabricks/fq2bam/meta.yml
++++ modules/nf-core/parabricks/fq2bam/meta.yml
+@@ -15,11 +15,17 @@
+       licence: ["custom"]
+       identifier: ""
+ input:
+-  - - meta:
++  - - id:
++        type: string
++        description: Sample identifier, used for the task tag and the default output prefix
++    - meta:
+         type: map
+         description: |
+-          Groovy Map containing sample information
+-          e.g. [ id:'test', single_end:false ]
++          Optional Groovy Map with sample information, passed on to the output.
++          It is not used by the process itself
++    - single_end:
++        type: boolean
++        description: Whether the reads are single-end (false for paired-end)
+     - reads:
+         type: file
+         description: fastq.gz files
 
 Changes in 'parabricks/fq2bam/tests/main.nf.test.snap':
 --- modules/nf-core/parabricks/fq2bam/tests/main.nf.test.snap
@@ -576,7 +577,6 @@ Changes in 'parabricks/fq2bam/tests/main.nf.test.snap':
 +        }
      }
  }
-'modules/nf-core/parabricks/fq2bam/tests/nextflow.config' is unchanged
 Changes in 'parabricks/fq2bam/tests/main.nf.test':
 --- modules/nf-core/parabricks/fq2bam/tests/main.nf.test
 +++ modules/nf-core/parabricks/fq2bam/tests/main.nf.test
@@ -946,4 +946,5 @@ Changes in 'parabricks/fq2bam/tests/main.nf.test':
              }
          }
 
+'modules/nf-core/parabricks/fq2bam/tests/nextflow.config' is unchanged
 ************************************************************
