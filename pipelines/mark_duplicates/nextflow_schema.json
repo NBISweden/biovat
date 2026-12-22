@@ -35,7 +35,7 @@
                 "duplicate_marker": {
                     "type": "string",
                     "default": "samtools",
-                    "enum": ["picard", "samtools"],
+                    "enum": ["picard", "samtools", "parabricks"],
                     "description": "Duplicate marking tool choice.",
                     "fa_icon": "fas fa-wrench"
                 },

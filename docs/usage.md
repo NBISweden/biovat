@@ -96,11 +96,21 @@ For a full list of available parameters and their defaults, run:
 nextflow main.nf --help
 ```
 
+### Duplicate marking
+
+`--duplicate_marker` selects the tool that marks duplicates in the library-level alignments:
+
+- `samtools` (default): `samtools markdup`.
+- `picard`: Picard `MarkDuplicates`.
+- `parabricks`: Parabricks `markdup` on a GPU. It marks duplicates only, so it cannot be combined with `--enable_remove_duplicates` and the run stops with an error if you try. It is run through the `PARABRICKS_MARKDUP` process, which sorts the alignment by query name with `pbrun bamsort` first. Its Picard-format metrics are reported by MultiQC with those of Picard. See [GPU resource allocation](#gpu-resource-allocation) for the `gpu` profile and the accelerator request.
+
+`--optical_distance` (default 100, use 2500 for patterned flowcells) applies to all three tools.
+
 ### Variant calling
 
 Variant calling runs when `--enable_variant_calling` is set (default `true`) and needs a `--fasta`. Alignments are first merged to one per sample and platform (see [Samplesheet input](#samplesheet-input)). Variant calling is parallelised across [genome chunks](#genome-chunking), and the per-chunk VCFs are concatenated into one multi-sample VCF per sequencing platform, published as `07_variant_calls/<callset_prefix>.<platform>.<variant_caller>.vcf.gz` (e.g. `all_samples.ILLUMINA.gatk.vcf.gz`). Platforms are never called together: for example, a run with Illumina and IonTorrent data produces two VCFs, and a sample sequenced on both appears in each.
 
-- `--variant_caller` selects the caller: `bcftools_multisample` (default; see [BCFtools multi-sample calling](#bcftools-multi-sample-calling)) or `gatk` (see [GATK](#gatk))
+- `--variant_caller` selects the caller: `bcftools_multisample` (default; see [BCFtools multi-sample calling](#bcftools-multi-sample-calling)), `bcftools_single` (see [BCFtools single-sample calling](#bcftools-single-sample-calling)) or `gatk` (see [GATK](#gatk))
 - `--callset_prefix` (default `all_samples`) sets the file name prefix of the joint VCFs and their indexes; the platform and caller name are appended to it
 - `--enable_variant_qc` (default `true`) runs quality checks on the final VCF
 
@@ -110,6 +120,16 @@ Variant calling is parallelised over genome chunks. The reference is split into 
 
 - `--chunk_size` defaults to whichever is largest between 1) the longest chromosome or 2) 1/50 of the bp kept after `--min_length` filtering. For chromosome-level assemblies this is the longest chromosome, which gives the most chunks/parallel tasks possible. For fragmented assemblies, where the longest scaffold is small, it caps the default at around 50 chunks. The parameter can be explicitly set to reduce the number of chunks (e.g. a value at or above the total genome size forces a single chunk). A value below the longest chromosome is reset to that length.
 - `--min_length` (default `1000`) excludes chromosomes/scaffolds shorter than this many bp from variant calling, so they won't appear in the VCF. Set it to `0` to keep everything. Excluded regions are listed in `07_variant_calls/genome_chunk_bed_files/excluded_regions.tsv` (next to the `chunk_*.bed` files listing the regions that were kept) and summarised in the "Genome chunking" table of the MultiQC report. If they make up more than 5% of the reference, the pipeline also prints a warning on the console.
+
+#### BCFtools single-sample calling
+
+`--variant_caller bcftools_single` calls each sample on its own with `bcftools`, then merges the samples. An advantage here is that mpileup and calling will not need to repeated for everything when adding new samples, unlike multi-sample joint calling. For every sample and genome chunk, `bcftools mpileup | bcftools call --multiallelic-caller --gvcf 0` writes a gVCF, which has a block for each stretch of non-variant sites. The gVCFs of a chunk are then combined with `bcftools merge --gvcf`, and the chunks are concatenated as for the other callers.
+
+- A sample is called without the reads of the other samples. Candidate alleles are found per sample, and a sample that does not have a variant at a site is given a reference genotype from its gVCF block, without genotype likelihoods (`PL`). This is a key difference to `bcftools_multisample` and `gatk`, which genotype all samples jointly.
+- Adding a sample to a run that is resumed (`-resume`, same work directory) only calls the new sample. The merge of each chunk runs again.
+- `--enable_variants_only` (default `true`) cuts the merged gVCF to the sites with an alternate allele (`bcftools view --min-alleles 2`) so the VCF has the same content as that of the other callers. Set it to `false` to keep the reference blocks (`END=` records). The VCF then also holds the non-variant sites that were covered, as blocks, and is not suitable for the variant QC.
+- `--enable_baq`, `--bcftools_mpileup_extra` and `--bcftools_call_extra` work as for `bcftools_multisample`. `--enable_save_mpileup` saves the `bcftools mpileup` output per sample and genome chunk.
+- `--enable_multiallelic_caller false` and `--enable_group_samples` (with `--sample_metadata`) are not supported (`bcftools call` writes gVCFs only with the multiallelic caller, and population grouping is only done with joint calling).
 
 #### BCFtools multi-sample calling
 
@@ -123,7 +143,7 @@ Computes the genotype likelihoods of each sample from the alignments.
 
 - `--enable_baq` (default `false`) computes base alignment quality (BAQ).
 - `--bcftools_mpileup_extra` (no default) allows users to provide custom flags in string format.
-- `--enable_save_mpileup` (default `false`) also saves the intermediate `bcftools mpileup` output (BCF with genotype likelihoods for all sites), one file per genome chunk. These files can get very large.
+- `--enable_save_mpileup` (default `false`) also saves the intermediate `bcftools mpileup` output (BCF with genotype likelihoods for all sites), one file per genome chunk (per sample and genome chunk with `bcftools_single`). These files can get very large.
 
 **bcftools call**
 
@@ -143,7 +163,7 @@ Compared with the Best Practices, which are designed for human data, no known-va
 
 Every stage of BioVAT is also a pipeline in `pipelines/<stage>` that can be run alone: `read_qc`, `trim_reads`, `align_reads`, `ingest_bam_or_cram`, `alignment_qc`, `merge`, `mark_duplicates`, `call_variants` and `variant_qc`. Run `nextflow run pipelines/<stage> --help` for its parameters. A stage uses the same parameter names as BioVAT (`--enable_riker`, `--enable_cram_format` and so on), with these differences:
 
-- The reference is `--fasta`, as in BioVAT. `--fai` (and `--dict` for GATK) are given to `call_variants`; the other stages create the index from `--fasta` when they need it.
+- The reference is `--fasta`, as in BioVAT. Stages create the `.fai` index when `--fai` is not given. `--dict` is required for GATK.
 - The output directory is Nextflow's `-output-dir`, for example `-output-dir results`. A stage has no `--outdir`.
 - `read_qc`, `trim_reads`, `align_reads` and `ingest_bam_or_cram` read the BioVAT samplesheet above. `alignment_qc`, `merge`, `mark_duplicates` and `call_variants` read a samplesheet of alignments with the columns `sample,library_id,platform,single_end,alignment,index`. A BioVAT samplesheet works too, if it has the `alignment` and `index` columns. Rows with FASTQ files are ignored with a single warning naming the samples.
 - `variant_qc` reads a samplesheet of variant calls with the columns `id,vcf,index`.
@@ -295,7 +315,7 @@ In `assets/gpu_configuration.config`:
 
 ```nextflow
 process {
-    withName: 'PARABRICKS_FQ2BAM' {
+    withName: 'PARABRICKS_FQ2BAM|PARABRICKS_MARKDUP' {
         accelerator = [ type: 'h100', request: 1 ]
     }
 }

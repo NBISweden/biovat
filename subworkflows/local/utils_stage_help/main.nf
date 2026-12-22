@@ -99,6 +99,15 @@ def checkQualimapCram(cram_format, align_qc, qualimap) {
 }
 
 //
+// Parabricks markdup can only mark duplicates, not remove them
+//
+def checkParabricksMarkdup(duplicate_marker, remove_duplicates) {
+    if ( duplicate_marker == 'parabricks' && remove_duplicates ) {
+        stageError "The 'parabricks' duplicate marker can only mark duplicates, not remove them. Set '--enable_remove_duplicates' to false or change the '--duplicate_marker'."
+    }
+}
+
+//
 // The rows of an alignment stage samplesheet that have an alignment. A row with FASTQ files and no alignment is
 // skipped with one warning, as the stage cannot start from reads. A row with no alignment and no FASTQ files, or an
 // alignment without its index (or without single_end when the stage needs it), stops the run and says which columns

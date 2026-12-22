@@ -149,7 +149,7 @@
                     "type": "string",
                     "default": "samtools",
                     "description": "Duplicate marking tool choice.",
-                    "enum": ["picard", "samtools"]
+                    "enum": ["picard", "samtools", "parabricks"]
                 },
                 "enable_remove_duplicates": {
                     "type": "boolean",
@@ -180,7 +180,7 @@
                     "type": "string",
                     "default": "bcftools_multisample",
                     "description": "Variant calling tool choice.",
-                    "enum": ["bcftools_multisample", "gatk"]
+                    "enum": ["bcftools_multisample", "bcftools_single", "gatk"]
                 },
                 "chunk_size": {
                     "type": "integer",

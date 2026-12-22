@@ -141,7 +141,9 @@ Running with `--enable_cram_format` will produce `.cram` and `.crai` files inste
 - `05_duplicate_processed/`
   - `*_markdup.bam`: Library-level alignment files with duplicates marked and DT tagged (or removed, if `--enable_remove_duplicates` is set).
   - `*_markdup.bam.csi`: Index file.
-  - `*_markdup.metrics`: Duplicate marking metrics, useful for discriminating between library-level issues and sequencing (PCR vs. optical duplicates).
+  - `*_markdup.metrics`: Duplicate marking metrics, useful for discriminating between library-level issues and sequencing (PCR vs. optical duplicates). With `--duplicate_marker parabricks` the file is named `*_markdup.metrics.txt` and is in Picard format.
+
+With `--duplicate_marker parabricks`, duplicates are marked on a GPU and cannot be removed, so `--enable_remove_duplicates` is not allowed. The Picard and Parabricks metrics share one MultiQC section.
 
 Running with `--enable_cram_format` will produce `.cram` and `.crai` files instead.
 
@@ -172,7 +174,7 @@ Running with `--enable_cram_format` will produce `.cram` and `.crai` files inste
   - `genome_chunk_bed_files/excluded_regions.tsv`: Reference regions (`chrom`, `length`) shorter than `min_length`, which were excluded from variant calling and are absent from the VCF. Header only if nothing was excluded. Counts and the excluded percentage of the reference are also shown in the "Genome chunking" table of the MultiQC report.
   - `<callset_prefix>.<platform>.<variant_caller>.vcf.gz`: Compressed VCF file with variants called across all samples of one sequencing platform (one file per platform), named after `--callset_prefix`, the platform and the caller used.
   - `*.vcf.gz.csi`: CSI index file (`.tbi` for a single-chunk `gatk` run, which skips concatenation).
-  - `*.chunk_*.mpileup.bcf`: Compressed `bcftools mpileup` BCF output for all sites (the genotype likelihoods before calling), produced when running with `--enable_save_mpileup`. One file is written per genome chunk (matching `genome_chunk_bed_files/chunk_*.bed`); these are not concatenated. Note that these files can get very large.
+  - `*.chunk_*.mpileup.bcf`: Compressed `bcftools mpileup` BCF output for all sites (the genotype likelihoods before calling), produced when running with `--enable_save_mpileup`. One file is written per genome chunk (matching `genome_chunk_bed_files/chunk_*.bed`), or per sample and genome chunk with `bcftools_single`; these are not concatenated. Note that these files can get very large.
 
 </details>
 
