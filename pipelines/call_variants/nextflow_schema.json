@@ -39,7 +39,7 @@
                 "fai": {
                     "type": "string",
                     "format": "file-path",
-                    "description": "Index of the reference fasta (.fai). Required.",
+                    "description": "Index of the reference fasta (.fai). Created from --fasta if not given.",
                     "fa_icon": "fas fa-file"
                 },
                 "dict": {

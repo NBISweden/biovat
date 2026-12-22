@@ -459,6 +459,28 @@ nextflow_pipeline {
         }
     }
 
+    test("bcftools_multisample without --fai creates the index - stub") {
+
+        options "-stub -output-dir ${outputDir}"
+
+        setup {
+            setupFiles(launchDir)
+        }
+
+        when {
+            params {
+                alignments      = "${launchDir}/alignments.yml"
+                sample_metadata = null
+                fasta           = "${projectDir}/tests/data/monkeyflower/M_aurantiacus_v1_splitline_ordered.fasta"
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.trace.succeeded().any { task -> task.name.contains('SAMTOOLS_FAIDX') }
+        }
+    }
+
     test("missing --samplesheet fails") {
 
         options "-stub -output-dir ${outputDir}"

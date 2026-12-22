@@ -57,7 +57,7 @@ params {
     bcftools_mpileup_extra    : String = ''             // additional arguments for bcftools mpileup
     bcftools_call_extra       : String = ''             // additional arguments for bcftools call
     fasta                     : Value<Path>?            // reference fasta, required
-    fai                       : Value<Path>?            // fai index of the reference fasta, required
+    fai                       : Value<Path>?            // fai index of the reference fasta, created from the fasta if not given
     dict                      : Value<Path>?            // sequence dictionary of the reference fasta, required for gatk
     enable_variant_qc         : Boolean = true          // run quality checks on the joint callset
     enable_stage_multiqc       : Boolean = true // run MultiQC on the files of this stage. A calling pipeline that runs MultiQC on the files of all its stages sets it to false. multiqc_files is emitted either way
@@ -72,10 +72,10 @@ params {
 workflow {
 
     main:
-    STAGE_HELP(params.help, params.help_full, "${moduleDir}/nextflow_schema.json", 'nextflow run pipelines/call_variants --samplesheet alignments.csv --fasta reference.fasta --fai reference.fasta.fai')
+    STAGE_HELP(params.help, params.help_full, "${moduleDir}/nextflow_schema.json", 'nextflow run pipelines/call_variants --samplesheet alignments.csv --fasta reference.fasta')
     checkStageInput(params.samplesheet, params.alignments, 'alignments')
-    if ( !params.fasta || !params.fai ) {
-        error "Variant calling requires --fasta and --fai"
+    if ( !params.fasta ) {
+        error "Variant calling requires --fasta"
     }
     if ( !(params.variant_caller in [ 'bcftools_multisample', 'bcftools_single', 'gatk' ]) ) {
         error "Unknown variant_caller '${params.variant_caller}', expected bcftools_multisample, bcftools_single or gatk"
